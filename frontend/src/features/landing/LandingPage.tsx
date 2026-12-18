@@ -8,6 +8,7 @@ import { Hero } from './components/Hero';
 import { Marquee } from './components/Marquee';
 import { InfoSlides } from './components/InfoSlides';
 import { HowItWorks } from './components/HowItWorks';
+import { Countdown } from './components/Countdown';
 import { LocationSection } from './components/LocationSection';
 import { Closing } from './components/Closing';
 import '../../styles/landing.css';
@@ -44,6 +45,7 @@ export function LandingPage() {
         <Marquee />
         <InfoSlides />
         <HowItWorks />
+        <Countdown />
         <LocationSection />
         <Closing />
       </main>

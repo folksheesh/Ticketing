@@ -1,28 +1,11 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { Link } from 'react-router';
 import { motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
-import { EVENT, EVENT_TIME, eventStart } from '../../../constants/event';
+import { EVENT, EVENT_TIME } from '../../../constants/event';
 import { ROUTES } from '../../../constants/routes';
 import { Cassette, LogoBadge, Microphone, Vinyl } from '../../../components/illustrations';
 
 const ease = [0.16, 1, 0.3, 1] as const;
-
-function useCountdown(target: Date | null) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!target) return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, [target]);
-  if (!target) return null;
-  const diff = Math.max(0, target.getTime() - now);
-  return {
-    days: Math.floor(diff / 86_400_000),
-    hours: Math.floor(diff / 3_600_000) % 24,
-    minutes: Math.floor(diff / 60_000) % 60,
-    seconds: Math.floor(diff / 1000) % 60,
-  };
-}
 
 /** Round CTA that leans toward the pointer. */
 function MagneticButton() {
@@ -55,8 +38,6 @@ function MagneticButton() {
 export function Closing() {
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
-  const target = useRef(eventStart()).current;
-  const countdown = useCountdown(target);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end end'] });
   const smooth = useSpring(scrollYProgress, { stiffness: 120, damping: 30, mass: 0.4 });
   const pileY = useTransform(smooth, [0.4, 1], [160, 0]);
@@ -81,14 +62,6 @@ export function Closing() {
       <p className="closing__sub">
         Ambil tiketmu, lalu sampai ketemu jam <b>{EVENT.startTime}</b> di <b>{EVENT.venue.building}</b>.
       </p>
-
-      {countdown && (
-        <div className="countdown" role="timer" aria-label="Hitung mundur ke acara">
-          {([['hari', countdown.days], ['jam', countdown.hours], ['menit', countdown.minutes], ['detik', countdown.seconds]] as const).map(([label, v]) => (
-            <div key={label}><b>{String(v).padStart(2, '0')}</b><span>{label}</span></div>
-          ))}
-        </div>
-      )}
 
       <MagneticButton />
 

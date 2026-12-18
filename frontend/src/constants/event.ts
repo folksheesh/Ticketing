@@ -10,7 +10,7 @@ export const EVENT = {
    * Event date as 'YYYY-MM-DD'. Leave `null` until it is confirmed:
    * the site then says the date is coming soon, and the countdown stays hidden.
    */
-  date: null as string | null,
+  date: '2026-12-22' as string | null,
   startTime: '12.00',
   endTime: '18.00',
   timezone: 'WIB',
@@ -37,4 +37,37 @@ export function formatEventDate(): string {
 export function eventStart(): Date | null {
   if (!EVENT.date) return null;
   return new Date(`${EVENT.date}T${EVENT.startTime.replace('.', ':')}:00+07:00`);
+}
+
+/** The moment the event ends. `null` when no date is set. */
+export function eventEnd(): Date | null {
+  if (!EVENT.date) return null;
+  return new Date(`${EVENT.date}T${EVENT.endTime.replace('.', ':')}:00+07:00`);
+}
+
+/** "22" and "DES" for the big backdrop type. `null` when no date is set. */
+export function eventDateParts(): { day: string; month: string } | null {
+  if (!EVENT.date) return null;
+  const d = new Date(`${EVENT.date}T00:00:00+07:00`);
+  const opts = { timeZone: 'Asia/Jakarta' } as const;
+  return {
+    day: d.toLocaleDateString('id-ID', { ...opts, day: 'numeric' }),
+    month: d.toLocaleDateString('id-ID', { ...opts, month: 'short' }).replace('.', '').toUpperCase(),
+  };
+}
+
+/** Google Calendar "add event" link, or `null` when no date is set. */
+export function calendarUrl(): string | null {
+  const start = eventStart();
+  const end = eventEnd();
+  if (!start || !end) return null;
+  const stamp = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, '');
+  const q = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: `${EVENT.name} · ${EVENT.title}`,
+    dates: `${stamp(start)}/${stamp(end)}`,
+    location: `${EVENT.venue.name}, ${EVENT.venue.address}`,
+    details: 'Karaoke bareng. Tunjukkan QR tiketmu di pintu masuk.',
+  });
+  return `https://calendar.google.com/calendar/render?${q}`;
 }
