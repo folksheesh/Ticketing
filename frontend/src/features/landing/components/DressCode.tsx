@@ -10,7 +10,7 @@ const ease = [0.16, 1, 0.3, 1] as const;
 const ITEMS: { part: Exclude<OutfitPart, 'all'>; name: string; note: string; swatch: string }[] = [
   { part: 'shirt', name: 'Kemeja putih', note: 'Lengan panjang, kerah rapi. Boleh dikeluarkan.', swatch: '#fbfaf6' },
   { part: 'pants', name: 'Celana krem', note: 'Warna khaki atau beige, potongan lurus.', swatch: '#d9c8a6' },
-  { part: 'shoes', name: 'Sepatu hitam', note: 'Pantofel atau sneakers hitam polos.', swatch: '#141414' },
+  { part: 'shoes', name: 'Sepatu bebas', note: 'Pantofel, sneakers, atau sepatu apa pun yang nyaman. Warna bebas.', swatch: '#9a9aa8' },
 ];
 
 export function DressCode() {

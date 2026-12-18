@@ -740,5 +740,5 @@ export default function Mannequin3D({ active, reduceMotion }: { active: OutfitPa
     };
   }, [reduceMotion]);
 
-  return <div ref={hostRef} className="dress__canvas" role="img" aria-label="Model 3D: kemeja putih, celana krem, sepatu hitam. Geser untuk memutar." />;
+  return <div ref={hostRef} className="dress__canvas" role="img" aria-label="Model 3D: kemeja putih, celana krem, sepatu bebas. Geser untuk memutar." />;
 }

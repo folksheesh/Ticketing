@@ -78,7 +78,9 @@ export function Hero({ ready }: { ready: boolean }) {
             transition={{ duration: 0.8, ease, delay: 0.75 }}
           >
             <p className="hero__tag">Nyanyi seolah di kamar mandi.</p>
-            <p className="hero__joke">Karoke karokoe, ora karoke ora seru!</p>
+            <p className="hero__joke">
+              <span>Perut kenyang, pinggul digoyang!</span>
+            </p>
             <ul className="hero__chips">
               <li><CalendarDays aria-hidden="true" /> {formatEventDate()}</li>
               <li><Clock3 aria-hidden="true" /> {EVENT_TIME}</li>
