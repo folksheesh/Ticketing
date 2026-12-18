@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronsDown } from 'lucide-react';
 import { scrollDownOneScreen } from '../../../lib/smoothScroll';
 
-const IDLE_MS = 1300;
+const IDLE_MS = 500;
 
 /**
  * "Scroll ke bawah" hint. It waits until the visitor has stopped scrolling for a moment,
@@ -28,7 +28,7 @@ export function ScrollCue({ enabled }: { enabled: boolean }) {
     const onScroll = () => { setShow(false); arm(); };
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', () => arm());
-    arm(2200); // first nudge a bit after the page opens
+    arm(900); // first nudge soon after the page opens
     return () => { window.clearTimeout(timer); window.removeEventListener('scroll', onScroll); };
   }, [enabled]);
 
