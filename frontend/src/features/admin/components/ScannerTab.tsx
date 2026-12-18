@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Html5Qrcode, Html5QrcodeScannerState } from 'html5-qrcode';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ScanQrCode, XCircle, AlertTriangle, Search, CameraOff, Check } from 'lucide-react';
+import { ScanQrCode, XCircle, AlertTriangle, Search, Check } from 'lucide-react';
 import { useAdminStore, type ScanOutcome } from '../store/useAdminStore';
 import { playError, playFound, playWelcome } from '../../../lib/sound';
 import { WelcomeStage, WELCOME_MS, NOTICE_MS, type StageState } from './WelcomeStage';
 import '../../../styles/scanner.css';
 
 const READER_ID = 'qr-reader';
+const MARQ = 'NEO20 ✦ KARAOKE DAY ✦ CHECK-IN ✦ NYANYI SEOLAH DI KAMAR MANDI ✦ ';
 
 function toStage(outcome: ScanOutcome): StageState {
   if (outcome.status === 'ready') return { phase: 'ready', guest: outcome.guest, isNew: outcome.isNew };
@@ -18,6 +19,20 @@ function toStage(outcome: ScanOutcome): StageState {
 function timeOf(iso?: string) {
   return iso ? new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
 }
+
+/** 9x9 decorative QR: three finder squares plus scattered data modules. */
+const QR_CELLS: boolean[] = (() => {
+  const g: boolean[] = [];
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      const block = (r < 3 && c < 3) || (r < 3 && c > 5) || (r > 5 && c < 3);
+      if (block) g.push(!(r % 3 === 1 && c % 3 === 1));
+      else g.push((r * 7 + c * 13 + r * c) % 5 < 2);
+    }
+  }
+  return g;
+})();
+
 
 export function ScannerTab() {
   const guests = useAdminStore((s) => s.guests);
@@ -152,18 +167,45 @@ export function ScannerTab() {
             <div className="scanbox__frame" aria-hidden="true">
               <span /><span /><span /><span />
               <i className="scanbox__laser" />
+              <em className="scanbox__hint">Taruh QR di dalam bingkai</em>
             </div>
           )}
           {!running && (
             <div className="scanbox__idle">
-              <motion.div
-                animate={cameraError ? undefined : { scale: [1, 1.08, 1] }}
-                transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-                className="flex flex-col items-center gap-3"
-              >
-                {cameraError ? <CameraOff className="h-10 w-10" /> : <ScanQrCode className="h-14 w-14" />}
-                <p className="text-sm">{cameraError ? 'Kamera mati' : 'Kamera belum aktif'}</p>
-              </motion.div>
+              <div className="scanbox__blobs" aria-hidden="true">
+                <i /><i /><i />
+                <b style={{ left: '12%', animationDelay: '0s' }}>♪</b>
+                <b style={{ left: '78%', animationDelay: '1.2s' }}>♫</b>
+                <b style={{ left: '30%', animationDelay: '2.4s' }}>♩</b>
+                <b style={{ left: '62%', animationDelay: '3.4s' }}>♬</b>
+              </div>
+              <div className="ticket">
+                <div className="ticket__in">
+                  <div className="ticket__qr" aria-hidden="true">
+                    {QR_CELLS.map((on, i) => (
+                      <span key={i} className={on ? 'on' : ''} style={{ animationDelay: `${(i % 9) * 0.12 + Math.floor(i / 9) * 0.05}s` }} />
+                    ))}
+                    {!cameraError && <i className="ticket__beam" />}
+                  </div>
+                  <p className="ticket__title">{cameraError ? 'Kamera mati' : 'Siap check-in?'}</p>
+                  <p className="ticket__sub">
+                    {cameraError ? 'Izinkan akses kamera, lalu coba lagi.' : 'Nyalain kamera, arahin ke QR tiket tamu.'}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+          {running && (
+            <div className="scanbox__chrome" aria-hidden="true">
+              <i className="bulbs bulbs--t" /><i className="bulbs bulbs--b" /><i className="bulbs bulbs--l" /><i className="bulbs bulbs--r" />
+              <div className="marq marq--t"><span>{MARQ}{MARQ}</span></div>
+              <div className="marq marq--b"><span>{MARQ}{MARQ}</span></div>
+              <em className="sticker sticker--a">SCAN<br />ME!</em>
+              <em className="sticker sticker--b">♪</em>
+              <em className="sticker sticker--c">✦</em>
+              <em className="sticker sticker--d">♫</em>
+              <em className="pop pop--1">✦</em><em className="pop pop--2">♪</em><em className="pop pop--3">★</em>
+              <em className="pop pop--4">♫</em><em className="pop pop--5">✦</em><em className="pop pop--6">★</em>
             </div>
           )}
           {running && <p className="scanbox__live"><span className="scanbox__dot" /> Siap scan</p>}

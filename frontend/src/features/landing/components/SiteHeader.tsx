@@ -42,6 +42,7 @@ export function SiteHeader() {
             {l.label}
           </a>
         ))}
+        <Link to={ROUTES.PHOTOBOOTH}>Photobooth</Link>
       </nav>
       <Link to={ROUTES.REGISTER} className="pill pill--pink site-header__cta">
         Daftar <span aria-hidden="true">→</span>

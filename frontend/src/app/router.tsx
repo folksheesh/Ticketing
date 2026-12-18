@@ -25,6 +25,10 @@ export const router = createBrowserRouter([
     lazy: async () => ({ Component: (await import('../features/registration/RegistrationPage')).RegistrationPage }),
   },
   {
+    path: ROUTES.PHOTOBOOTH,
+    lazy: async () => ({ Component: (await import('../features/photobooth/PhotoboothPage')).PhotoboothPage }),
+  },
+  {
     path: ROUTES.ADMIN,
     lazy: async () => ({ Component: (await admin()).AdminLayout }),
     children: [

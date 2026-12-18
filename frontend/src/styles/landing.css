@@ -578,3 +578,17 @@
 @media (pointer: coarse) {
   html { scroll-snap-type: y proximity; }
 }
+
+/* ── Photobooth CTA ─────────────────────────────────────────────────────── */
+.pbcta { padding: clamp(2.5rem, 7vw, 5rem) 1.25rem; background: var(--paper); }
+.pbcta__card { max-width: 60rem; margin: 0 auto; display: grid; grid-template-columns: auto 1fr; gap: clamp(1.2rem, 4vw, 3rem); align-items: center; padding: clamp(1.2rem, 4vw, 2.4rem); border: 3px solid var(--ink); border-radius: 2rem; background: var(--violet); color: var(--paper); box-shadow: 8px 8px 0 var(--ink); }
+.pbcta__strip { display: grid; gap: 0.5rem; padding: 0.7rem; background: var(--paper); border: 3px solid var(--ink); border-radius: 0.6rem; rotate: -4deg; box-shadow: 5px 5px 0 var(--pink); transition: rotate 0.4s; }
+.pbcta__card:hover .pbcta__strip { rotate: 2deg; }
+.pbcta__strip i { width: clamp(4rem, 14vw, 6.5rem); aspect-ratio: 4 / 3; border: 2px solid var(--ink); border-radius: 3px; background: linear-gradient(135deg, var(--pink), var(--sun)); }
+.pbcta__strip i:nth-child(2) { background: linear-gradient(135deg, var(--mint), var(--violet)); }
+.pbcta__strip i:nth-child(3) { background: linear-gradient(135deg, var(--sun), var(--mint)); }
+.pbcta__strip i:nth-child(4) { background: linear-gradient(135deg, var(--violet), var(--pink)); }
+.pbcta__copy { display: grid; gap: 0.7rem; justify-items: start; font-weight: 600; }
+.pbcta__kicker { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; background: var(--sun); color: var(--ink); padding: 0.2rem 0.7rem; border-radius: 999px; }
+.pbcta__title { font-family: var(--font-display); font-size: clamp(2.8rem, 10vw, 5rem); line-height: 0.95; color: var(--pink); text-shadow: 4px 4px 0 var(--ink); }
+@media (max-width: 520px) { .pbcta__card { grid-template-columns: 1fr; justify-items: center; text-align: center; } .pbcta__copy { justify-items: center; } .pbcta__strip { grid-template-columns: repeat(4, 1fr); } .pbcta__strip i { width: 3.6rem; } }

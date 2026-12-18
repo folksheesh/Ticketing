@@ -10,6 +10,7 @@ import { InfoSlides } from './components/InfoSlides';
 import { HowItWorks } from './components/HowItWorks';
 import { Countdown } from './components/Countdown';
 import { DressCode } from './components/DressCode';
+import { PhotoboothCta } from './components/PhotoboothCta';
 import { LocationSection } from './components/LocationSection';
 import { Closing } from './components/Closing';
 import '../../styles/landing.css';
@@ -48,6 +49,7 @@ export function LandingPage() {
         <HowItWorks />
         <Countdown />
         <DressCode />
+        <PhotoboothCta />
         <LocationSection />
         <Closing />
       </main>
