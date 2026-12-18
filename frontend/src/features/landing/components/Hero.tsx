@@ -36,6 +36,15 @@ export function Hero({ ready }: { ready: boolean }) {
       <div className="hero__stage">
         <motion.div className="hero__copy" style={reduce ? undefined : { y: copyY, opacity: copyFade }}>
           <motion.p
+            className="hero__date"
+            initial={{ opacity: 0, y: 20 }}
+            animate={show ? { opacity: 1, y: 0 } : undefined}
+            transition={{ duration: 0.7, ease, delay: 0.05 }}
+          >
+            {formatEventDate()} · {EVENT_TIME}
+          </motion.p>
+
+          <motion.p
             className="hero__kicker"
             initial={{ opacity: 0, y: 20 }}
             animate={show ? { opacity: 1, y: 0 } : undefined}
@@ -78,10 +87,10 @@ export function Hero({ ready }: { ready: boolean }) {
             transition={{ duration: 0.8, ease, delay: 0.75 }}
           >
             <p className="hero__tag">Nyanyi seolah di kamar mandi.</p>
+            <p className="hero__joke">Karoke karokoe, ora karoke ora seru!</p>
             <ul className="hero__chips">
               <li><Clock3 aria-hidden="true" /> {EVENT_TIME}</li>
               <li><MapPin aria-hidden="true" /> {EVENT.venue.name}, {EVENT.venue.building}</li>
-              <li><CalendarDays aria-hidden="true" /> {formatEventDate()}</li>
             </ul>
             <Link to={ROUTES.REGISTER} className="pill hero__cta">
               Ambil tiketmu <span aria-hidden="true">→</span>
