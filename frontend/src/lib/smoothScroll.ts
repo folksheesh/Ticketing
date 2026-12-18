@@ -162,3 +162,10 @@ export function scrollToTarget(target: string | HTMLElement) {
   }
   el.scrollIntoView({ behavior: 'smooth' });
 }
+
+/** Nudge the page down by most of a screen (used by the "scroll down" cue). */
+export function scrollDownOneScreen() {
+  const delta = Math.round(window.innerHeight * 0.85);
+  if (instance) instance.scrollTo(window.scrollY + delta, { duration: 1.2 });
+  else window.scrollBy({ top: delta, behavior: 'smooth' });
+}

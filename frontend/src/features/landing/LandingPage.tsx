@@ -13,6 +13,7 @@ import { DressCode } from './components/DressCode';
 import { PhotoboothCta } from './components/PhotoboothCta';
 import { LocationSection } from './components/LocationSection';
 import { Closing } from './components/Closing';
+import { ScrollCue } from './components/ScrollCue';
 import '../../styles/landing.css';
 
 const INTRO_KEY = 'neo20-intro-seen';
@@ -53,6 +54,7 @@ export function LandingPage() {
         <LocationSection />
         <Closing />
       </main>
+      <ScrollCue enabled={introDone} />
     </div>
   );
 }
