@@ -19,16 +19,26 @@ const HOLD = 0.3;
 /** The page comes to rest on each step. */
 const STOPS = Array.from({ length: N }, (_, i) => i / (N - 1));
 
-/** Progress (0..1) → step position (0..N-1) that lingers on whole numbers. */
+/** Progress (0..1) → step position (0..N-1): rests on whole numbers, glides in between. */
 function holdCurve() {
   const input: number[] = [];
   const output: number[] = [];
   const unit = 1 / (N - 1);
+  const smooth = (t: number) => t * t * t * (t * (t * 6 - 15) + 10); // smootherstep: gentle start and finish
   for (let i = 0; i < N; i++) {
     const a = Math.max(0, i * unit - (HOLD * unit) / 2);
     const b = Math.min(1, i * unit + (HOLD * unit) / 2);
     input.push(a, b);
     output.push(i, i);
+    if (i < N - 1) {
+      const from = b;
+      const to = (i + 1) * unit - (HOLD * unit) / 2;
+      for (let k = 1; k < 6; k++) {
+        const t = k / 6;
+        input.push(from + (to - from) * t);
+        output.push(i + smooth(t));
+      }
+    }
   }
   return { input, output };
 }

@@ -570,3 +570,9 @@
   .dress__item-text span { font-size: 0.82rem; }
 }
 
+
+/* Touch: let the browser settle pinned sections onto each step (anchors come from useScrollStops). */
+.snap-anchor { position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; scroll-snap-align: start; }
+@media (pointer: coarse) {
+  html { scroll-snap-type: y proximity; }
+}

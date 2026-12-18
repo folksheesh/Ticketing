@@ -106,16 +106,38 @@ export function useScrollStops(ref: RefObject<HTMLElement | null>, fractions: nu
     if (!el) return;
     const entry: StopSet = { el, fractions };
     registry.add(entry);
-    refreshStops();
-    const observer = new ResizeObserver(refreshStops);
+
+    // Touch screens scroll natively, so the page cannot be eased onto a stop from script.
+    // Invisible snap anchors let the browser's own (proximity) scroll snapping do it instead.
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    const anchors: HTMLElement[] = [];
+    if (coarse) {
+      if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+      fractions.forEach(() => {
+        const a = document.createElement('span');
+        a.setAttribute('aria-hidden', 'true');
+        a.className = 'snap-anchor';
+        el.appendChild(a);
+        anchors.push(a);
+      });
+    }
+    const placeAnchors = () => {
+      const { range } = geometry(el);
+      anchors.forEach((a, i) => { a.style.top = `${Math.round(fractions[i] * range)}px`; });
+    };
+    const refresh = () => { refreshStops(); placeAnchors(); };
+
+    refresh();
+    const observer = new ResizeObserver(refresh);
     observer.observe(el);
-    const late = window.setTimeout(refreshStops, 800);
-    window.addEventListener('load', refreshStops);
+    const late = window.setTimeout(refresh, 800);
+    window.addEventListener('load', refresh);
     return () => {
       registry.delete(entry);
       observer.disconnect();
       window.clearTimeout(late);
-      window.removeEventListener('load', refreshStops);
+      window.removeEventListener('load', refresh);
+      anchors.forEach((a) => a.remove());
       refreshStops();
     };
   }, [ref, fractions]);
