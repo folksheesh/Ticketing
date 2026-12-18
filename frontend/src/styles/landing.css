@@ -612,3 +612,4 @@
 @keyframes cue-bounce { 50% { translate: 0 4px; } }
 @keyframes cue-ring { 0% { scale: 0.96; opacity: 0.9; } 100% { scale: 1.18; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .scrollcue::after, .scrollcue__mouse i, .scrollcue__arrow { animation: none; } }
+.dress__item:has(input:focus-visible) { outline: 3px solid var(--violet); outline-offset: 3px; }

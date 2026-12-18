@@ -7,7 +7,8 @@ const Mannequin3D = lazy(() => import('./Mannequin3D'));
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
-const ITEMS: { part: Exclude<OutfitPart, 'all'>; name: string; note: string; swatch: string }[] = [
+const ITEMS: { part: OutfitPart; name: string; note: string; swatch: string }[] = [
+  { part: 'all', name: 'Semua', note: 'Lihat tampilan lengkapnya.', swatch: 'linear-gradient(135deg, #fbfaf6 33%, #d9c8a6 33% 66%, #9a9aa8 66%)' },
   { part: 'shirt', name: 'Kemeja putih', note: 'Lengan panjang, kerahnya rapi. Dikeluarin juga boleh.', swatch: '#fbfaf6' },
   { part: 'pants', name: 'Celana krem', note: 'Warna krem atau khaki, model lurus aja.', swatch: '#d9c8a6' },
   { part: 'shoes', name: 'Sepatu bebas', note: 'Pantofel, sneakers, bebas. Yang penting nyaman buat jingkrak.', swatch: '#9a9aa8' },
@@ -26,12 +27,6 @@ export function DressCode() {
     io.observe(el);
     return () => io.disconnect();
   }, []);
-
-  // Hover devices zoom on hover, so a click just keeps it; touch screens tap to zoom and tap again to reset.
-  const toggle = (p: Exclude<OutfitPart, 'all'>) => {
-    const hover = window.matchMedia('(hover: hover)').matches;
-    setActive((cur) => (!hover && cur === p ? 'all' : p));
-  };
 
   return (
     <section ref={ref} id="dresscode" className="dress" aria-labelledby="dress-title">
@@ -57,29 +52,27 @@ export function DressCode() {
         </motion.h2>
         <p className="dress__lead">Smart casual: rapi tapi tetap santai, biar enak jingkrak di depan mic.</p>
 
-        <ul className="dress__list">
+        <ul className="dress__list" role="radiogroup" aria-label="Bagian pakaian">
           {ITEMS.map((it) => (
             <li key={it.part}>
-              <button
-                type="button"
-                className={`dress__item${active === it.part ? ' is-active' : ''}`}
-                aria-pressed={active === it.part}
-                onClick={() => toggle(it.part)}
-                onMouseEnter={() => setActive(it.part)}
-                onMouseLeave={() => setActive('all')}
-                onFocus={() => setActive(it.part)}
-                onBlur={() => setActive('all')}
-              >
+              <label className={`dress__item${active === it.part ? ' is-active' : ''}`}>
+                <input
+                  type="radio"
+                  name="outfit-part"
+                  className="sr-only"
+                  checked={active === it.part}
+                  onChange={() => setActive(it.part)}
+                />
                 <span className="dress__swatch" style={{ background: it.swatch }} aria-hidden="true" />
                 <span className="dress__item-text">
                   <b>{it.name}</b>
                   <span>{it.note}</span>
                 </span>
-              </button>
+              </label>
             </li>
           ))}
         </ul>
-        <p className="dress__hint">Geser buat muter modelnya. Tap item buat zoom.</p>
+        <p className="dress__hint">Pilih satu bagian buat zoom, geser modelnya buat muter.</p>
       </div>
 
       <div className="dress__stage">

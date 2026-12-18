@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export type OutfitPart = 'all' | 'shirt' | 'pants' | 'shoes';
 
@@ -35,38 +35,6 @@ function canvas(w: number, h: number) {
   c.width = w;
   c.height = h;
   return { c, ctx: c.getContext('2d')! };
-}
-
-/** Soft crumpled-cloth bump map: lots of faint, slightly vertical creases. */
-function fabricBump(seed: number, creases: number, weave = true) {
-  const r = rng(seed);
-  const { c, ctx } = canvas(512, 512);
-  ctx.fillStyle = '#808080';
-  ctx.fillRect(0, 0, 512, 512);
-  ctx.filter = 'blur(1.6px)';
-  ctx.lineCap = 'round';
-  for (let i = 0; i < creases; i++) {
-    const x = r() * 512, y = r() * 512;
-    const ang = Math.PI / 2 + (r() - 0.5) * 1.4;
-    const len = 50 + r() * 190;
-    const shade = r() > 0.5 ? 255 : 0;
-    ctx.strokeStyle = `rgba(${shade},${shade},${shade},${0.05 + r() * 0.1})`;
-    ctx.lineWidth = 2 + r() * 5;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.quadraticCurveTo(x + Math.cos(ang + 0.4) * len * 0.5, y + Math.sin(ang + 0.4) * len * 0.5, x + Math.cos(ang) * len, y + Math.sin(ang) * len);
-    ctx.stroke();
-  }
-  ctx.filter = 'none';
-  if (weave) {
-    ctx.globalAlpha = 0.05;
-    for (let y = 0; y < 512; y += 3) { ctx.fillStyle = y % 6 ? '#fff' : '#000'; ctx.fillRect(0, y, 512, 1); }
-    for (let x = 0; x < 512; x += 3) { ctx.fillStyle = x % 6 ? '#fff' : '#000'; ctx.fillRect(x, 0, 1, 512); }
-    ctx.globalAlpha = 1;
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return t;
 }
 
 /** Fine dark strands for the hair. */
@@ -330,27 +298,24 @@ function buildFigure() {
   const disposables: { dispose: () => void }[] = [];
   const track = <T extends { dispose: () => void }>(d: T) => { disposables.push(d); return d; };
 
-  const shirtBump = track(fabricBump(11, 420));
-  const pantsBump = track(fabricBump(23, 520));
-  shirtBump.repeat.set(2, 2);
-  pantsBump.repeat.set(2, 3);
   const face = track(faceTexture());
   const hairTex = track(hairTexture());
 
   // MeshStandardMaterial is much cheaper than Physical (no sheen/clearcoat passes).
   const phys = (color: number, rough: number, extra: Record<string, unknown> = {}) => {
-    const { sheen, sheenColor, sheenRoughness, clearcoat, clearcoatRoughness, ...rest } = extra;
-    void sheen; void sheenColor; void sheenRoughness; void clearcoat; void clearcoatRoughness;
+    // Drop expensive extras (sheen, clearcoat, bump maps): on a phone they cost more than they add.
+    const { sheen, sheenColor, sheenRoughness, clearcoat, clearcoatRoughness, bumpMap, bumpScale, ...rest } = extra;
+    void sheen; void sheenColor; void sheenRoughness; void clearcoat; void clearcoatRoughness; void bumpMap; void bumpScale;
     return track(new THREE.MeshStandardMaterial({ color, roughness: rough, transparent: false, ...rest }));
   };
   const m = {
     skin: phys(0xbf8a62, 0.62, { sheen: 0.3, sheenColor: new THREE.Color(0xffb890), sheenRoughness: 0.6 }),
     face: phys(0xffffff, 0.6, { map: face }),
-    hair: phys(0x1a1512, 0.55, { map: hairTex, bumpMap: hairTex, bumpScale: 1.5 }),
-    shirt: phys(0xfaf9f5, 0.9, { bumpMap: shirtBump, bumpScale: 1.1, sheen: 0.8, sheenRoughness: 0.7, sheenColor: new THREE.Color(0xffffff) }),
-    shirtThin: phys(0xfaf9f5, 0.9, { side: THREE.DoubleSide, bumpMap: shirtBump, bumpScale: 0.6 }),
+    hair: phys(0x1a1512, 0.55, { map: hairTex,  }),
+    shirt: phys(0xfaf9f5, 0.9, { sheen: 0.8, sheenRoughness: 0.7, sheenColor: new THREE.Color(0xffffff) }),
+    shirtThin: phys(0xfaf9f5, 0.9, { side: THREE.DoubleSide, }),
     button: phys(0xefe9da, 0.3),
-    pants: phys(0xcdb98f, 0.92, { bumpMap: pantsBump, bumpScale: 1.6, sheen: 0.6, sheenRoughness: 0.8, sheenColor: new THREE.Color(0xf4e6c4) }),
+    pants: phys(0xcdb98f, 0.92, { sheen: 0.6, sheenRoughness: 0.8, sheenColor: new THREE.Color(0xf4e6c4) }),
     pantsDark: phys(0xb6a27c, 0.9),
     shoe: phys(0x151515, 0.28, { clearcoat: 0.6, clearcoatRoughness: 0.25 }),
     sole: phys(0x070707, 0.85),
@@ -581,7 +546,47 @@ function buildFigure() {
     put(shoe, new THREE.SphereGeometry(0.03, 16, 12), m.inner, 'shoes', [0, 0.098, -0.05], [1.05, 0.25, 1.35]);
   });
 
-  return { root, groups, disposables };
+  // Merge every mesh that shares a material: ~100 draw calls become ~10.
+  root.updateMatrixWorld(true);
+  const byMat = new Map<THREE.Material, { part: PartKey; meshes: THREE.Mesh[] }>();
+  (Object.keys(groups) as PartKey[]).forEach((part) => {
+    groups[part].forEach((mesh) => {
+      const key = mesh.material as THREE.Material;
+      if (!byMat.has(key)) byMat.set(key, { part, meshes: [] });
+      byMat.get(key)!.meshes.push(mesh);
+    });
+  });
+  const merged: Record<PartKey, THREE.Mesh[]> = { shirt: [], pants: [], shoes: [], body: [] };
+  const mergedRoot = new THREE.Group();
+  byMat.forEach(({ part, meshes }, material) => {
+    const geos = meshes.map((mesh) => {
+      const g = mesh.geometry.clone();
+      g.applyMatrix4(mesh.matrixWorld);
+      // keep only the attributes every primitive has, so they can be merged
+      Object.keys(g.attributes).forEach((name) => { if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name); });
+      if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+      return g;
+    });
+    const mixed = geos.some((g) => !!g.index) && geos.some((g) => !g.index);
+    const ready = mixed ? geos.map((g) => (g.index ? g.toNonIndexed() : g)) : geos;
+    const geo = mergeGeometries(ready, false);
+    geos.forEach((g) => g.dispose());
+    if (geo) {
+      disposables.push(geo);
+      const mesh = new THREE.Mesh(geo, material);
+      mergedRoot.add(mesh);
+      merged[part].push(mesh);
+    } else {
+      meshes.forEach((orig) => { // fallback: keep the originals at their world pose
+        const c = orig.clone();
+        orig.matrixWorld.decompose(c.position, c.quaternion, c.scale);
+        mergedRoot.add(c);
+        merged[part].push(c);
+      });
+    }
+  });
+  const ok = (Object.values(merged) as THREE.Mesh[][]).some((arr) => arr.length);
+  return ok ? { root: mergedRoot, groups: merged, disposables } : { root, groups, disposables };
 }
 
 /** Opaque when fully shown, so depth sorting stays clean; transparent only while dimmed. */
@@ -600,8 +605,8 @@ export default function Mannequin3D({ active, reduceMotion }: { active: OutfitPa
     const host = hostRef.current;
     if (!host) return;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: !LITE && window.devicePixelRatio < 2, alpha: true, powerPreference: 'low-power' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, LITE ? 1.25 : 1.5));
+    const renderer = new THREE.WebGLRenderer({ antialias: !LITE && window.devicePixelRatio < 2, alpha: true, powerPreference: 'low-power', stencil: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, LITE ? 1 : 1.25));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.toneMappingExposure = 1.0;
@@ -609,14 +614,10 @@ export default function Mannequin3D({ active, reduceMotion }: { active: OutfitPa
     renderer.domElement.style.touchAction = 'pan-y';
 
     const scene = new THREE.Scene();
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.08).texture;
-    scene.environment = envTex;
-    scene.environmentIntensity = 0.55;
     const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 50);
 
-    scene.add(new THREE.HemisphereLight(0xfff4e2, 0xd9c8a0, 0.5));
-    const key = new THREE.DirectionalLight(0xfff1e0, 2.4);
+    scene.add(new THREE.HemisphereLight(0xfff4e2, 0xb8a98a, 1.5));
+    const key = new THREE.DirectionalLight(0xfff1e0, 2.2);
     key.position.set(2.2, 3.6, 3.4);
     scene.add(key);
     const fill = new THREE.DirectionalLight(0xcfe6ff, 0.7);
@@ -653,11 +654,15 @@ export default function Mannequin3D({ active, reduceMotion }: { active: OutfitPa
     const opacity = { shirt: 1, pants: 1, shoes: 1, body: 1 };
     let visible = true;
     let raf = 0;
+    let dirty = true;
+    let spinUntil = performance.now() + 9000;
+    const wake = () => { dirty = true; spinUntil = performance.now() + 9000; };
 
     const resize = () => {
       const w = host.clientWidth || 1;
       const h = host.clientHeight || 1;
       renderer.setSize(w, h, false);
+      dirty = true;
       renderer.domElement.style.width = '100%';
       renderer.domElement.style.height = '100%';
       camera.aspect = w / h;
@@ -670,6 +675,7 @@ export default function Mannequin3D({ active, reduceMotion }: { active: OutfitPa
     const el = renderer.domElement;
     const down = (e: PointerEvent) => {
       dragging = true;
+      wake();
       lastX = e.clientX;
       velocity = 0;
       el.setPointerCapture(e.pointerId);
@@ -681,6 +687,7 @@ export default function Mannequin3D({ active, reduceMotion }: { active: OutfitPa
       velocity = dx * 0.012;
       yaw += velocity;
       idleAt = performance.now();
+      wake();
     };
     const up = () => { dragging = false; idleAt = performance.now(); };
     el.addEventListener('pointerdown', down);
@@ -688,25 +695,38 @@ export default function Mannequin3D({ active, reduceMotion }: { active: OutfitPa
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
 
-    const io = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }, { threshold: 0.01 });
+    const io = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) wake(); }, { threshold: 0.01 });
     io.observe(host);
 
+    // Render on demand: the GPU only works while something actually changes
+    // (drag, zoom, fade, or a short idle spin that stops by itself).
     let lastT = 0;
     const minDt = LITE ? 33 : 16;
+    let lastPart: OutfitPart = activeRef.current;
     const frame = (t = 0) => {
       raf = requestAnimationFrame(frame);
       if (!visible || document.hidden || t - lastT < minDt) return;
+      const now = performance.now();
+      const part = activeRef.current;
+      if (part !== lastPart) { lastPart = part; wake(); }
+
+      const f = FOCUS[part];
+      const camMoving = Math.abs(f.y - camY) > 0.002 || Math.abs(f.dist - camDist) > 0.002;
+      const fading = (['shirt', 'pants', 'shoes'] as const).some((k) => Math.abs((part === 'all' || part === k ? 1 : 0.14) - opacity[k]) >= 0.002)
+        || Math.abs((part === 'all' ? 1 : 0.3) - opacity.body) >= 0.002;
+      const spinning = !reduceMotion && !dragging && now - idleAt > 1800 && now < spinUntil;
+      const coasting = !dragging && Math.abs(velocity) > 0.0005;
+      if (!(dirty || dragging || spinning || coasting || camMoving || fading)) return;
+      dirty = false;
       lastT = t;
 
       if (!dragging) {
         yaw += velocity;
         velocity *= 0.92;
-        if (!reduceMotion && performance.now() - idleAt > 1800) yaw += 0.006;
+        if (spinning) yaw += 0.006;
       }
       pivot.rotation.y = yaw;
 
-      const part = activeRef.current;
-      const f = FOCUS[part];
       camY += (f.y - camY) * 0.07;
       camDist += (f.dist - camDist) * 0.07;
       camera.position.set(0, camY + 0.22 * (camDist / 4.4), camDist);
@@ -739,8 +759,6 @@ export default function Mannequin3D({ active, reduceMotion }: { active: OutfitPa
       figure.disposables.forEach((d) => d.dispose());
       plinth.geometry.dispose(); ringMesh.geometry.dispose();
       plinthMat.dispose(); ringMat.dispose();
-      envTex.dispose();
-      pmrem.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     };

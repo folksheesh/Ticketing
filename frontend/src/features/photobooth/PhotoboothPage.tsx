@@ -3,30 +3,13 @@ import { Link } from 'react-router';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Camera, CameraOff, Download, RefreshCcw, SwitchCamera, X } from 'lucide-react';
 import { ROUTES } from '../../constants/routes';
-import { LAYOUTS, TEMPLATES, composeStrip, grabFrame, type Layout, type LayoutId, type Template } from './strip';
+import { SHOTS, TEMPLATES, composeStrip, grabFrame, type Template } from './strip';
 import '../../styles/photobooth.css';
 
 type Phase = 'off' | 'live' | 'shooting' | 'result';
 
 const COUNTDOWN = 3;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-/** Tiny schematic of each layout for the picker. */
-function LayoutIcon({ id }: { id: LayoutId }) {
-  const r = (x: number, y: number, w: number, h: number, rot = 0) => (
-    <rect x={x} y={y} width={w} height={h} rx="2" transform={rot ? `rotate(${rot} ${x + w / 2} ${y + h / 2})` : undefined} />
-  );
-  return (
-    <svg viewBox="0 0 48 56" aria-hidden="true" className="layout-icon" fill="currentColor">
-      <rect x="1" y="1" width="46" height="54" rx="5" fill="none" stroke="currentColor" strokeWidth="2" />
-      {id === 'strip' && <>{r(12, 5, 24, 10)}{r(12, 18, 24, 10)}{r(12, 31, 24, 10)}{r(12, 44, 24, 7)}</>}
-      {id === 'grid' && <>{r(7, 8, 16, 16)}{r(25, 8, 16, 16)}{r(7, 27, 16, 16)}{r(25, 27, 16, 16)}</>}
-      {id === 'polaroid' && <>{r(6, 7, 17, 20, -8)}{r(26, 8, 17, 20, 7)}{r(7, 29, 17, 20, 6)}{r(26, 30, 17, 20, -7)}</>}
-      {id === 'film' && <><rect x="9" y="3" width="30" height="50" fill="currentColor" opacity="0.25" />{r(14, 6, 20, 10)}{r(14, 20, 20, 10)}{r(14, 34, 20, 10)}{r(14, 47, 20, 4)}</>}
-      {id === 'poster' && <>{r(7, 6, 34, 30)}<rect x="7" y="40" width="34" height="8" rx="2" opacity="0.5" /></>}
-    </svg>
-  );
-}
 
 export function PhotoboothPage() {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -36,7 +19,6 @@ export function PhotoboothPage() {
   const [facing, setFacing] = useState<'user' | 'environment'>('user');
   const [error, setError] = useState('');
   const [tpl, setTpl] = useState<Template>(TEMPLATES[0]);
-  const [layout, setLayout] = useState<Layout>(LAYOUTS[0]);
   const [count, setCount] = useState(0);
   const [shotNo, setShotNo] = useState(0);
   const [flash, setFlash] = useState(0);
@@ -91,20 +73,6 @@ export function PhotoboothPage() {
     setPhase('live');
   };
 
-  const build = async (raw: HTMLCanvasElement[], t: Template, l: Layout) => {
-    setBusy(true);
-    try {
-      const blob = await composeStrip(raw, t, l.id);
-      setResult({ blob, url: URL.createObjectURL(blob) });
-      setPhase('result');
-    } catch {
-      setError('Gagal bikin fotonya. Coba ulang ya.');
-      setPhase('live');
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const start = async () => {
     const video = videoRef.current;
     if (!video || !video.videoWidth) return;
@@ -113,7 +81,7 @@ export function PhotoboothPage() {
     setThumbs([]);
     setShots([]);
     setPhase('shooting');
-    for (let i = 0; i < layout.shots; i++) {
+    for (let i = 0; i < SHOTS; i++) {
       setShotNo(i + 1);
       for (let n = COUNTDOWN; n > 0; n--) {
         setCount(n);
@@ -121,38 +89,43 @@ export function PhotoboothPage() {
         if (runRef.current !== id) return;
       }
       setCount(0);
-      const frame = grabFrame(video, facing === 'user');
+      const frame = grabFrame(video);
       got.push(frame);
       setThumbs((t) => [...t, frame.toDataURL('image/jpeg', 0.6)]);
-      setFlash((x) => x + 1);
+      setFlash((f) => f + 1);
       await sleep(650);
       if (runRef.current !== id) return;
     }
     setShots(got);
-    await build(got, tpl, layout);
-  };
-
-  /** Changing any option after the shoot re-composes instantly without retaking. */
-  const rebuild = (t: Template, l: Layout) => {
-    if (phase === 'result' && shots.length) {
-      if (l.shots !== shots.length) { // layout needs a different number of photos
-        setResult(null);
-        setThumbs([]);
-        setShots([]);
-        setPhase('live');
-        return;
-      }
-      void build(shots, t, l);
+    setBusy(true);
+    try {
+      const blob = await composeStrip(got, tpl);
+      if (runRef.current !== id) return;
+      setResult({ blob, url: URL.createObjectURL(blob) });
+      setPhase('result');
+    } catch {
+      setError('Gagal bikin strip fotonya. Coba ulang ya.');
+      setPhase('live');
+    } finally {
+      setBusy(false);
     }
   };
-  const pickTpl = (t: Template) => { setTpl(t); rebuild(t, layout); };
-  const pickLayout = (l: Layout) => { setLayout(l); rebuild(tpl, l); };
+
+  const changeTemplate = async (t: Template) => {
+    setTpl(t);
+    if (phase === 'result' && shots.length) {
+      setBusy(true);
+      const blob = await composeStrip(shots, t);
+      setResult({ blob, url: URL.createObjectURL(blob) });
+      setBusy(false);
+    }
+  };
 
   const download = () => {
     if (!result) return;
     const a = document.createElement('a');
     a.href = result.url;
-    a.download = `neo20-photobooth-${layout.id}-${Date.now()}.png`;
+    a.download = `neo20-photobooth-${Date.now()}.png`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -166,10 +139,9 @@ export function PhotoboothPage() {
   };
 
   const showVideo = phase === 'live' || phase === 'shooting';
-  const locked = phase === 'shooting';
 
   return (
-    <main className="booth" style={{ ['--tpl-bg' as string]: tpl.bg, ['--tpl-accent' as string]: tpl.accent, ['--tpl-accent2' as string]: tpl.accent2 }}>
+    <main className="booth" style={{ ['--tpl-bg' as string]: tpl.bg, ['--tpl-accent' as string]: tpl.accent }}>
       <header className="booth__top">
         <Link to={ROUTES.HOME} className="pill pill--paper booth__back">← Beranda</Link>
         <p className="booth__kicker">NEO20 · Karaoke Day</p>
@@ -178,7 +150,7 @@ export function PhotoboothPage() {
       <h1 className="booth__title">
         <span>PHOTO</span><span className="booth__title-b">BOOTH</span>
       </h1>
-      <p className="booth__lead">Pilih bingkai, pose, dan biarkan kamera jepret otomatis. Hasilnya langsung bisa kamu download.</p>
+      <p className="booth__lead">Gaya sebebas-bebasnya. Kamera jepret otomatis 4 kali, tinggal pose. Terus download deh.</p>
 
       <section className="booth__machine" aria-label="Photobooth">
         <i className="booth__light" aria-hidden="true" />
@@ -186,25 +158,8 @@ export function PhotoboothPage() {
           <i className="booth__star booth__star--a" aria-hidden="true">✦</i>
           <i className="booth__star booth__star--b" aria-hidden="true">✦</i>
 
-          <div className="booth__screen" data-phase={phase} data-layout={layout.id}>
-            <video
-              ref={videoRef}
-              className="booth__video"
-              playsInline
-              muted
-              autoPlay
-              style={{ opacity: showVideo ? 1 : 0, transform: facing === 'user' ? 'scaleX(-1)' : undefined }}
-            />
-
-            {showVideo && (
-              <div className={`booth__overlay booth__overlay--${layout.id}`} data-theme={tpl.motif} aria-hidden="true">
-                {tpl.emoji.map((e, i) => <i key={`${tpl.id}${i}`} className={`ov-emoji ov-emoji--${i}`}>{e}</i>)}
-                <span className="ov-corner ov-corner--tl" /><span className="ov-corner ov-corner--tr" />
-                <span className="ov-corner ov-corner--bl" /><span className="ov-corner ov-corner--br" />
-                <b className="ov-tag">NEO<span>20</span> · {layout.name}</b>
-                <b className="ov-tag ov-tag--b">{layout.shots === 1 ? '1 FOTO' : `${layout.shots} FOTO`}</b>
-              </div>
-            )}
+          <div className="booth__screen" data-phase={phase}>
+            <video ref={videoRef} className="booth__video" playsInline muted autoPlay style={{ opacity: showVideo ? 1 : 0, transform: facing === 'user' ? 'scaleX(-1)' : undefined }} />
 
             {phase === 'off' && (
               <div className="booth__idle">
@@ -222,7 +177,7 @@ export function PhotoboothPage() {
 
             {phase === 'shooting' && (
               <>
-                <div className="booth__badge">Foto {shotNo}/{layout.shots}</div>
+                <div className="booth__badge">Foto {shotNo}/{SHOTS}</div>
                 <AnimatePresence mode="popLayout">
                   {count > 0 && (
                     <motion.span
@@ -244,16 +199,14 @@ export function PhotoboothPage() {
 
             {phase === 'result' && result && (
               <motion.img
-                key={result.url}
                 src={result.url}
-                alt="Hasil foto photobooth NEO20"
+                alt="Hasil strip foto NEO20"
                 className="booth__strip"
-                initial={{ y: -30, opacity: 0, rotate: -2 }}
+                initial={{ y: -40, opacity: 0, rotate: -3 }}
                 animate={{ y: 0, opacity: 1, rotate: 0 }}
                 transition={{ type: 'spring', stiffness: 120, damping: 14 }}
               />
             )}
-            {busy && phase === 'result' && <div className="booth__busy">Nyusun ulang…</div>}
 
             <AnimatePresence>
               {flash > 0 && phase === 'shooting' && (
@@ -263,41 +216,29 @@ export function PhotoboothPage() {
           </div>
         </div>
 
-        <div className="booth__thumbs" style={{ gridTemplateColumns: `repeat(${layout.shots}, minmax(0, 1fr))`, maxWidth: layout.shots === 1 ? '9rem' : undefined }} aria-hidden="true">
-          {Array.from({ length: layout.shots }).map((_, i) => (
+        <div className="booth__thumbs" aria-hidden="true">
+          {Array.from({ length: SHOTS }).map((_, i) => (
             <span key={i} className={thumbs[i] ? 'on' : ''}>
-              {thumbs[i] ? <img src={thumbs[i]} alt="" /> : i + 1}
+              {thumbs[i] ? <img src={thumbs[i]} alt="" style={{ transform: 'none' }} /> : i + 1}
             </span>
           ))}
         </div>
       </section>
 
-      <section className="booth__panel" aria-label="Pengaturan">
-        <fieldset disabled={locked}>
-          <legend>1 · Bingkai</legend>
-          <div className="booth__layouts" role="radiogroup" aria-label="Bingkai">
-            {LAYOUTS.map((l) => (
-              <button key={l.id} role="radio" aria-checked={layout.id === l.id} className={layout.id === l.id ? 'is-on' : ''} onClick={() => pickLayout(l)}>
-                <LayoutIcon id={l.id} />
-                <strong>{l.name}</strong>
-                <small>{l.hint}</small>
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        <fieldset disabled={locked}>
-          <legend>2 · Tema bingkai</legend>
-          <div className="booth__chips" role="radiogroup" aria-label="Warna">
-            {TEMPLATES.map((t) => (
-              <button key={t.id} role="radio" aria-checked={tpl.id === t.id} className={tpl.id === t.id ? 'is-on' : ''} onClick={() => pickTpl(t)}>
-                <i style={{ background: `linear-gradient(135deg, ${t.bg} 50%, ${t.accent} 50%)` }}>{t.glyph}</i>
-                {t.name}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-      </section>
+      <div className="booth__templates" role="radiogroup" aria-label="Template">
+        {TEMPLATES.map((t) => (
+          <button
+            key={t.id}
+            role="radio"
+            aria-checked={tpl.id === t.id}
+            className={tpl.id === t.id ? 'is-on' : ''}
+            onClick={() => void changeTemplate(t)}
+          >
+            <i style={{ background: `linear-gradient(135deg, ${t.bg} 50%, ${t.accent} 50%)` }} />
+            {t.name}
+          </button>
+        ))}
+      </div>
 
       <div className="booth__actions">
         {phase === 'live' && (
@@ -313,12 +254,12 @@ export function PhotoboothPage() {
             <button className="pill pill--pink booth__go" onClick={download} disabled={busy}>
               <Download size={20} /> Download foto
             </button>
-            <button className="pill pill--paper" onClick={again}><RefreshCcw size={18} /> Foto ulang</button>
+            <button className="pill pill--paper" onClick={again}><RefreshCcw size={18} /> Ulang</button>
           </>
         )}
+        {phase === 'shooting' && busy && <p className="booth__note">Lagi nyusun stripnya…</p>}
       </div>
       {error && phase !== 'off' && <p className="booth__error">{error}</p>}
-      {phase === 'result' && <p className="booth__note">Kalau nggak otomatis ke-download di HP, tahan lama gambarnya lalu pilih Simpan.</p>}
       <p className="booth__note">Fotomu nggak diupload ke mana-mana. Semuanya diproses di HP kamu aja.</p>
     </main>
   );
