@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { Link } from 'react-router';
 import { motion, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
-import { Clock3, MapPin } from 'lucide-react';
+import { CalendarDays, Clock3, MapPin } from 'lucide-react';
 import { EVENT, EVENT_TIME, formatEventDate } from '../../../constants/event';
 import { ROUTES } from '../../../constants/routes';
 import { CircleText, Microphone, Note, Sparkle, Vinyl } from '../../../components/illustrations';
@@ -35,15 +35,6 @@ export function Hero({ ready }: { ready: boolean }) {
     <section ref={ref} className="hero" id="top" aria-labelledby="hero-title">
       <div className="hero__stage">
         <motion.div className="hero__copy" style={reduce ? undefined : { y: copyY, opacity: copyFade }}>
-          <motion.p
-            className="hero__date"
-            initial={{ opacity: 0, y: 20 }}
-            animate={show ? { opacity: 1, y: 0 } : undefined}
-            transition={{ duration: 0.7, ease, delay: 0.05 }}
-          >
-            {formatEventDate()} · {EVENT_TIME}
-          </motion.p>
-
           <motion.p
             className="hero__kicker"
             initial={{ opacity: 0, y: 20 }}
@@ -89,6 +80,7 @@ export function Hero({ ready }: { ready: boolean }) {
             <p className="hero__tag">Nyanyi seolah di kamar mandi.</p>
             <p className="hero__joke">Karoke karokoe, ora karoke ora seru!</p>
             <ul className="hero__chips">
+              <li><CalendarDays aria-hidden="true" /> {formatEventDate()}</li>
               <li><Clock3 aria-hidden="true" /> {EVENT_TIME}</li>
               <li><MapPin aria-hidden="true" /> {EVENT.venue.name}, {EVENT.venue.building}</li>
             </ul>
