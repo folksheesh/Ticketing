@@ -98,7 +98,7 @@ export function InfoSlides() {
           label="Apa"
           giant="NYANYI"
           heading="Karaoke bareng NEO20."
-          body="Satu ruangan, mic yang direbutin, dan playlist yang nggak ada habisnya. Bukan konser, bukan lomba: cuma kita, lagu favorit, dan suara yang pas-pasan."
+          body="Satu ruangan, mic rebutan, playlist nggak ada abisnya. Bukan konser, bukan lomba: cuma kita, lagu favorit, dan suara pas-pasan."
           aside={<>Bawa suara terbaikmu,<br /><b>sisanya urusan mic.</b></>}
           art={<Microphone className="slide__mic" />}
           p={p}
@@ -110,8 +110,8 @@ export function InfoSlides() {
           label="Makan"
           giant="MAKAN"
           heading="Makan siang bareng."
-          body="Nggak cuma nyanyi. Di tengah acara ada jeda makan siang, jadi suara boleh istirahat dan perut ikut senang. Habis itu, rebut mic lagi."
-          aside={<>Perut kenyang,<br /><b>suara makin mantap.</b></>}
+          body="Nggak cuma nyanyi doang. Di tengah acara ada makan siang, jadi suara bisa istirahat dan perut ikut seneng. Abis itu, rebut mic lagi!"
+          aside={<>Perut kenyang,<br /><b>pinggul digoyang!</b></>}
           art={<Bowl className="slide__bowl" />}
           p={p}
           reduce={reduce}
@@ -122,7 +122,7 @@ export function InfoSlides() {
           label="Kapan"
           giant={`${EVENT.startTime.slice(0, 2)}—${EVENT.endTime.slice(0, 2)}`}
           heading="Enam jam penuh."
-          body={`Registrasi dibuka ${EVENT.startTime}, lagu terakhir ${EVENT.endTime} ${EVENT.timezone}. Datang awal biar lagumu masuk antrian paling depan.`}
+          body={`Registrasi mulai ${EVENT.startTime}, lagu terakhir ${EVENT.endTime} ${EVENT.timezone}. Dateng lebih awal biar lagumu kebagian antrean depan.`}
           aside={<>{formatEventDate()}<br /><b>{EVENT.startTime} – {EVENT.endTime}</b> {EVENT.timezone}</>}
           art={<Cassette className="slide__tape" />}
           p={p}

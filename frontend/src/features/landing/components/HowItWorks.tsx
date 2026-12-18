@@ -6,11 +6,11 @@ import { Microphone } from '../../../components/illustrations';
 import { useScrollStops } from '../../../lib/smoothScroll';
 
 const STEPS: { word: string; text: string; card: string; icon: ReactNode }[] = [
-  { word: 'DAFTAR', text: 'Isi nama dan nomor WhatsApp. Satu menit, beres.', card: 'Form', icon: <PenLine /> },
-  { word: 'TIKET', text: 'QR unik langsung keluar. Simpan gambarnya atau screenshot.', card: 'E-ticket', icon: <QrCode /> },
-  { word: 'SCAN', text: `Tunjukkan QR di pintu ${EVENT.venue.name}. Langsung masuk.`, card: 'Pintu', icon: <ScanLine /> },
-  { word: 'NYANYI', text: 'Rebut micnya, pilih lagu andalanmu, dan nyanyi sepuasnya.', card: 'Mic on', icon: <Microphone className="step__mini-mic" /> },
-  { word: 'MAKAN', text: `Jeda makan siang bareng, lalu lanjut nyanyi sampai ${EVENT.endTime}.`, card: 'Makan siang', icon: <Utensils /> },
+  { word: 'DAFTAR', text: 'Isi nama sama nomor WA. Semenit kelar.', card: 'Form', icon: <PenLine /> },
+  { word: 'TIKET', text: 'QR kamu langsung jadi. Screenshot aja biar gampang.', card: 'E-ticket', icon: <QrCode /> },
+  { word: 'SCAN', text: `Tunjukin QR di pintu ${EVENT.venue.name}, langsung masuk.`, card: 'Pintu', icon: <ScanLine /> },
+  { word: 'NYANYI', text: 'Rebut micnya, pilih lagu andalan, nyanyi sepuasnya.', card: 'Mic on', icon: <Microphone className="step__mini-mic" /> },
+  { word: 'MAKAN', text: `Makan siang bareng dulu, abis itu lanjut nyanyi sampe ${EVENT.endTime}.`, card: 'Makan siang', icon: <Utensils /> },
 ];
 
 const N = STEPS.length;

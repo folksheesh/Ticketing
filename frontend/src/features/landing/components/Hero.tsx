@@ -79,7 +79,7 @@ export function Hero({ ready }: { ready: boolean }) {
           >
             <p className="hero__tag">Nyanyi seolah di kamar mandi.</p>
             <p className="hero__joke">
-              <span>Perut kenyang, pinggul digoyang!</span>
+              <span>Karoke karokoe, ora karoke ora seru!</span>
             </p>
             <ul className="hero__chips">
               <li><CalendarDays aria-hidden="true" /> {formatEventDate()}</li>

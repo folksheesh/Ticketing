@@ -8,9 +8,9 @@ const Mannequin3D = lazy(() => import('./Mannequin3D'));
 const ease = [0.16, 1, 0.3, 1] as const;
 
 const ITEMS: { part: Exclude<OutfitPart, 'all'>; name: string; note: string; swatch: string }[] = [
-  { part: 'shirt', name: 'Kemeja putih', note: 'Lengan panjang, kerah rapi. Boleh dikeluarkan.', swatch: '#fbfaf6' },
-  { part: 'pants', name: 'Celana krem', note: 'Warna khaki atau beige, potongan lurus.', swatch: '#d9c8a6' },
-  { part: 'shoes', name: 'Sepatu bebas', note: 'Pantofel, sneakers, atau sepatu apa pun yang nyaman. Warna bebas.', swatch: '#9a9aa8' },
+  { part: 'shirt', name: 'Kemeja putih', note: 'Lengan panjang, kerahnya rapi. Dikeluarin juga boleh.', swatch: '#fbfaf6' },
+  { part: 'pants', name: 'Celana krem', note: 'Warna krem atau khaki, model lurus aja.', swatch: '#d9c8a6' },
+  { part: 'shoes', name: 'Sepatu bebas', note: 'Pantofel, sneakers, bebas. Yang penting nyaman buat jingkrak.', swatch: '#9a9aa8' },
 ];
 
 export function DressCode() {
@@ -55,7 +55,7 @@ export function DressCode() {
             </span>
           ))}
         </motion.h2>
-        <p className="dress__lead">Smart casual: rapi, tapi tetap enak buat jingkrak di depan mic.</p>
+        <p className="dress__lead">Smart casual: rapi tapi tetap santai, biar enak jingkrak di depan mic.</p>
 
         <ul className="dress__list">
           {ITEMS.map((it) => (
@@ -79,7 +79,7 @@ export function DressCode() {
             </li>
           ))}
         </ul>
-        <p className="dress__hint">Geser modelnya untuk memutar. Pilih item untuk zoom.</p>
+        <p className="dress__hint">Geser buat muter modelnya. Tap item buat zoom.</p>
       </div>
 
       <div className="dress__stage">

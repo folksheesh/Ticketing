@@ -12,6 +12,13 @@ const FOCUS: Record<OutfitPart, { y: number; dist: number }> = {
   shoes: { y: 0.1, dist: 1.7 },
 };
 
+// Weak / touch devices get an even lighter render (fewer pixels, 30 fps).
+const LITE = typeof window !== 'undefined'
+  && (window.matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency ?? 8) <= 4);
+/** Geometry detail multiplier. */
+const LOD = LITE ? 0.5 : 0.65;
+const lod = (n: number, min = 8) => Math.max(min, Math.round(n * LOD));
+
 // ── Small helpers ──────────────────────────────────────────────────────────
 
 /** Deterministic pseudo-random in [0,1). */
@@ -231,7 +238,7 @@ interface LoftOpts {
 const spow = (v: number, p: number) => Math.sign(v) * Math.abs(v) ** p;
 
 function loft(rings: Ring[], o: LoftOpts = {}) {
-  const seg = o.seg ?? 48;
+  const seg = lod(o.seg ?? 48, 12);
   const axis = o.axis ?? 'y';
   const p = 2 / (o.power ?? 2);
   const n = rings.length;
@@ -330,8 +337,12 @@ function buildFigure() {
   const face = track(faceTexture());
   const hairTex = track(hairTexture());
 
-  const phys = (color: number, rough: number, extra: Partial<THREE.MeshPhysicalMaterialParameters> = {}) =>
-    track(new THREE.MeshPhysicalMaterial({ color, roughness: rough, transparent: false, ...extra }));
+  // MeshStandardMaterial is much cheaper than Physical (no sheen/clearcoat passes).
+  const phys = (color: number, rough: number, extra: Record<string, unknown> = {}) => {
+    const { sheen, sheenColor, sheenRoughness, clearcoat, clearcoatRoughness, ...rest } = extra;
+    void sheen; void sheenColor; void sheenRoughness; void clearcoat; void clearcoatRoughness;
+    return track(new THREE.MeshStandardMaterial({ color, roughness: rough, transparent: false, ...rest }));
+  };
   const m = {
     skin: phys(0xbf8a62, 0.62, { sheen: 0.3, sheenColor: new THREE.Color(0xffb890), sheenRoughness: 0.6 }),
     face: phys(0xffffff, 0.6, { map: face }),
@@ -364,8 +375,6 @@ function buildFigure() {
     mesh.position.set(...pos);
     mesh.scale.set(...scale);
     mesh.rotation.set(...rot);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
     parent.add(mesh);
     groups[part].push(mesh);
     return mesh;
@@ -380,7 +389,7 @@ function buildFigure() {
   head.position.set(0, 1.65, 0.004);
   root.add(head);
   {
-    const geo = new THREE.SphereGeometry(1, 72, 56);
+    const geo = new THREE.SphereGeometry(1, lod(72, 24), lod(56, 18));
     const p = geo.getAttribute('position') as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) {
       let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
@@ -405,7 +414,7 @@ function buildFigure() {
     });
 
     // Hair: tight sides, volume on top, tousled fringe swept across.
-    const cap = new THREE.SphereGeometry(1, 64, 40, 0, Math.PI * 2, 0, Math.PI * 0.66);
+    const cap = new THREE.SphereGeometry(1, lod(64, 24), lod(40, 14), 0, Math.PI * 2, 0, Math.PI * 0.66);
     const hp = cap.getAttribute('position') as THREE.BufferAttribute;
     for (let i = 0; i < hp.count; i++) {
       const x = hp.getX(i), z = hp.getZ(i);
@@ -591,10 +600,8 @@ export default function Mannequin3D({ active, reduceMotion }: { active: OutfitPa
     const host = hostRef.current;
     if (!host) return;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
+    const renderer = new THREE.WebGLRenderer({ antialias: !LITE && window.devicePixelRatio < 2, alpha: true, powerPreference: 'low-power' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, LITE ? 1.25 : 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.toneMappingExposure = 1.0;
@@ -603,7 +610,7 @@ export default function Mannequin3D({ active, reduceMotion }: { active: OutfitPa
 
     const scene = new THREE.Scene();
     const pmrem = new THREE.PMREMGenerator(renderer);
-    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.08).texture;
     scene.environment = envTex;
     scene.environmentIntensity = 0.55;
     const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 50);
@@ -611,13 +618,6 @@ export default function Mannequin3D({ active, reduceMotion }: { active: OutfitPa
     scene.add(new THREE.HemisphereLight(0xfff4e2, 0xd9c8a0, 0.5));
     const key = new THREE.DirectionalLight(0xfff1e0, 2.4);
     key.position.set(2.2, 3.6, 3.4);
-    key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
-    key.shadow.camera.left = -1.2; key.shadow.camera.right = 1.2;
-    key.shadow.camera.top = 2.2; key.shadow.camera.bottom = -0.4;
-    key.shadow.bias = -0.0004;
-    key.shadow.normalBias = 0.012;
-    key.shadow.radius = 4;
     scene.add(key);
     const fill = new THREE.DirectionalLight(0xcfe6ff, 0.7);
     fill.position.set(-3, 1.6, 2.4);
@@ -629,11 +629,10 @@ export default function Mannequin3D({ active, reduceMotion }: { active: OutfitPa
     // Stage: a low round plinth, like a record.
     const stage = new THREE.Group();
     const plinthMat = new THREE.MeshStandardMaterial({ color: 0x170f2e, roughness: 0.4 });
-    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.06, 72), plinthMat);
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.06, 48), plinthMat);
     plinth.position.y = -0.03;
-    plinth.receiveShadow = true;
     const ringMat = new THREE.MeshStandardMaterial({ color: 0xff4f9a, roughness: 0.4 });
-    const ringMesh = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.012, 8, 72), ringMat);
+    const ringMesh = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.012, 6, 48), ringMat);
     ringMesh.rotation.x = Math.PI / 2;
     ringMesh.position.y = 0.002;
     stage.add(plinth, ringMesh);
@@ -692,9 +691,12 @@ export default function Mannequin3D({ active, reduceMotion }: { active: OutfitPa
     const io = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }, { threshold: 0.01 });
     io.observe(host);
 
-    const frame = () => {
+    let lastT = 0;
+    const minDt = LITE ? 33 : 16;
+    const frame = (t = 0) => {
       raf = requestAnimationFrame(frame);
-      if (!visible) return;
+      if (!visible || document.hidden || t - lastT < minDt) return;
+      lastT = t;
 
       if (!dragging) {
         yaw += velocity;
@@ -712,11 +714,15 @@ export default function Mannequin3D({ active, reduceMotion }: { active: OutfitPa
 
       (['shirt', 'pants', 'shoes'] as const).forEach((k) => {
         const target = part === 'all' || part === k ? 1 : 0.14;
+        if (Math.abs(target - opacity[k]) < 0.002) return;
         opacity[k] += (target - opacity[k]) * 0.12;
         figure.groups[k].forEach((o) => setOpacity(o, opacity[k]));
       });
-      opacity.body += ((part === 'all' ? 1 : 0.3) - opacity.body) * 0.12;
-      figure.groups.body.forEach((o) => setOpacity(o, opacity.body));
+      const bodyTarget = part === 'all' ? 1 : 0.3;
+      if (Math.abs(bodyTarget - opacity.body) >= 0.002) {
+        opacity.body += (bodyTarget - opacity.body) * 0.12;
+        figure.groups.body.forEach((o) => setOpacity(o, opacity.body));
+      }
 
       renderer.render(scene, camera);
     };
