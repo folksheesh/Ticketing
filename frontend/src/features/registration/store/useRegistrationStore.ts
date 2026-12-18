@@ -1,50 +1,21 @@
 import { create } from 'zustand';
-import type { RegistrationState } from '../types';
+import { persist } from 'zustand/middleware';
+import type { Guest } from '../../../types/guest';
 
-const initialPersonalData = {
-  fullName: '',
-  nik: '',
-  division: '',
-  email: '',
-  phone: '',
-  tshirtSize: '' as const,
-  maritalStatus: '' as const,
-};
+interface RegistrationState {
+  /** The ticket issued on this device, kept so a guest can reopen it later. */
+  ticket: Guest | null;
+  setTicket: (ticket: Guest) => void;
+  reset: () => void;
+}
 
-const initialFamilyData = {
-  hasSpouse: false,
-  spouseName: '',
-  spouseTshirtSize: '' as const,
-  hasChildren: false,
-  children: [],
-};
-
-export const useRegistrationStore = create<RegistrationState>((set) => ({
-  currentStep: 1,
-  personalData: initialPersonalData,
-  familyData: initialFamilyData,
-
-  setStep: (step) => set({ currentStep: step }),
-  
-  nextStep: () => set((state) => ({ 
-    currentStep: state.currentStep + 1 
-  })),
-  
-  prevStep: () => set((state) => ({ 
-    currentStep: Math.max(1, state.currentStep - 1) 
-  })),
-
-  setPersonalData: (data) => set((state) => ({
-    personalData: { ...state.personalData, ...data }
-  })),
-
-  setFamilyData: (data) => set((state) => ({
-    familyData: { ...state.familyData, ...data }
-  })),
-
-  reset: () => set({
-    currentStep: 1,
-    personalData: initialPersonalData,
-    familyData: initialFamilyData,
-  }),
-}));
+export const useRegistrationStore = create<RegistrationState>()(
+  persist(
+    (set) => ({
+      ticket: null,
+      setTicket: (ticket) => set({ ticket }),
+      reset: () => set({ ticket: null }),
+    }),
+    { name: 'neo20-my-ticket' },
+  ),
+);

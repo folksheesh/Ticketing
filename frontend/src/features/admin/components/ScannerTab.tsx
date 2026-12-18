@@ -1,307 +1,228 @@
-import { useEffect, useRef, useState } from 'react';
-import { Html5Qrcode } from 'html5-qrcode';
-import {
-  ScanQrCode, CheckCircle2, XCircle, AlertTriangle,
-  RefreshCw, Keyboard, Clock, ChevronDown, ChevronUp
-} from 'lucide-react';
-import { useAdminStore } from '../store/useAdminStore';
-import type { TicketStatus } from '../types';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Html5Qrcode, Html5QrcodeScannerState } from 'html5-qrcode';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ScanQrCode, CheckCircle2, XCircle, AlertTriangle, Search, Undo2, CameraOff } from 'lucide-react';
+import { useAdminStore, type ScanOutcome } from '../store/useAdminStore';
 import { cn } from '../../../lib/cn';
 
-const TICKET_EMOJI: Record<string, string> = {
-  entry: '🎫', snack: '☕', lunch: '🍽️', icecream: '🍦',
-};
+const READER_ID = 'qr-reader';
+const RESULT_MS = 2600;
 
-const STATUS_COLOR: Record<TicketStatus, string> = {
-  active:  'border-emerald-400 bg-emerald-50',
-  used:    'border-sky-400 bg-sky-50',
-  expired: 'border-red-400 bg-red-50',
-};
+/** Short beep + buzz so the door person knows without looking. */
+function feedback(ok: boolean) {
+  navigator.vibrate?.(ok ? 80 : [60, 60, 60]);
+  try {
+    const ctx = new AudioContext();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.frequency.value = ok ? 880 : 220;
+    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.25);
+    osc.onended = () => ctx.close();
+  } catch { /* no audio: fine */ }
+}
 
-const STATUS_LABEL: Record<TicketStatus, string> = {
-  active: '✅ Aktif — Belum Digunakan',
-  used:   '🔵 Sudah Digunakan',
-  expired:'🔴 Expired / Tidak Valid',
-};
+function ResultCard({ outcome, onUndo }: { outcome: ScanOutcome; onUndo: (id: string) => void }) {
+  const tone =
+    outcome.status === 'admitted' ? 'bg-mint' : outcome.status === 'already' ? 'bg-sun' : 'bg-pink';
+  const Icon = outcome.status === 'admitted' ? CheckCircle2 : outcome.status === 'already' ? AlertTriangle : XCircle;
+  const title =
+    outcome.status === 'admitted' ? 'Silakan masuk!' : outcome.status === 'already' ? 'Sudah masuk' : 'Tidak valid';
+
+  return (
+    <motion.div
+      key={'guest' in outcome ? outcome.guest.id + outcome.status : outcome.message}
+      initial={{ scale: 0.9, opacity: 0, y: 20 }}
+      animate={{ scale: 1, opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -10 }}
+      transition={{ type: 'spring', stiffness: 400, damping: 26 }}
+      className={cn('rounded-3xl border-2 border-ink p-6 shadow-hard', tone)}
+      role="status"
+    >
+      <div className="flex items-start gap-4">
+        <Icon className="h-10 w-10 flex-none" />
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-4xl leading-none">{title}</p>
+          {'guest' in outcome ? (
+            <>
+              <p className="mt-3 truncate font-display text-3xl">{outcome.guest.fullName}</p>
+              <p className="font-mono text-sm">{outcome.guest.id}</p>
+              {outcome.status === 'already' && outcome.guest.checkedInAt && (
+                <p className="mt-1 text-sm font-semibold">
+                  Masuk jam {new Date(outcome.guest.checkedInAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}. Tiket ini sudah dipakai.
+                </p>
+              )}
+              {outcome.status === 'admitted' && outcome.isNew && (
+                <p className="mt-1 text-xs font-semibold opacity-70">Didaftarkan dari HP tamu, baru tercatat di perangkat ini.</p>
+              )}
+            </>
+          ) : (
+            <p className="mt-2 font-semibold">{outcome.message}</p>
+          )}
+        </div>
+      </div>
+      {outcome.status === 'admitted' && (
+        <button className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold underline underline-offset-4" onClick={() => onUndo(outcome.guest.id)}>
+          <Undo2 className="h-4 w-4" /> Batalkan
+        </button>
+      )}
+    </motion.div>
+  );
+}
 
 export function ScannerTab() {
-  const { scanResult, scanError, scanTicket, updateTicketStatus, clearScan, employees } = useAdminStore();
-  const [scanning, setScanning] = useState(false);
-  const [manualId, setManualId] = useState('');
-  const [mode, setMode] = useState<'camera' | 'manual'>('camera');
+  const { guests, scan, checkIn, undoCheckIn, lastScan, clearScan } = useAdminStore();
+  const [running, setRunning] = useState(false);
   const [cameraError, setCameraError] = useState('');
-  const [showIds, setShowIds] = useState(false);
+  const [query, setQuery] = useState('');
   const scannerRef = useRef<Html5Qrcode | null>(null);
+  const lastRef = useRef({ text: '', at: 0 });
+  const resumeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const startScanner = async () => {
+  const handleDecoded = (text: string) => {
+    const now = Date.now();
+    if (text === lastRef.current.text && now - lastRef.current.at < 4000) return;
+    lastRef.current = { text, at: now };
+    const outcome = scan(text);
+    feedback(outcome.status === 'admitted');
+
+    const s = scannerRef.current;
+    if (s?.getState() === Html5QrcodeScannerState.SCANNING) s.pause(true);
+    clearTimeout(resumeTimer.current);
+    resumeTimer.current = setTimeout(() => {
+      const sc = scannerRef.current;
+      if (sc?.getState() === Html5QrcodeScannerState.PAUSED) sc.resume();
+    }, RESULT_MS);
+  };
+
+  const start = async () => {
     setCameraError('');
-    setScanning(true);
     clearScan();
-
     try {
-      const scanner = new Html5Qrcode('qr-reader');
+      const scanner = new Html5Qrcode(READER_ID, { verbose: false });
       scannerRef.current = scanner;
       await scanner.start(
         { facingMode: 'environment' },
-        { fps: 10, qrbox: { width: 250, height: 250 } },
-        (decoded) => {
-          scanner.stop().catch(() => {});
-          setScanning(false);
-          scanTicket(decoded.trim());
-        },
-        () => {}
+        { fps: 12, qrbox: (w, h) => { const s = Math.floor(Math.min(w, h) * 0.72); return { width: s, height: s }; } },
+        handleDecoded,
+        () => {},
       );
+      setRunning(true);
     } catch {
-      setScanning(false);
-      setCameraError('Kamera tidak dapat diakses. Coba mode input manual.');
+      scannerRef.current = null;
+      setRunning(false);
+      setCameraError('Kamera tidak bisa dibuka. Izinkan akses kamera di browser, atau pakai pencarian manual di bawah.');
     }
   };
 
-  const stopScanner = () => {
-    scannerRef.current?.stop().catch(() => {});
+  const stop = async () => {
+    clearTimeout(resumeTimer.current);
+    const s = scannerRef.current;
     scannerRef.current = null;
-    setScanning(false);
+    setRunning(false);
+    if (s && s.getState() !== Html5QrcodeScannerState.NOT_STARTED) await s.stop().catch(() => {});
   };
 
-  useEffect(() => () => { scannerRef.current?.stop().catch(() => {}); }, []);
+  useEffect(() => () => {
+    clearTimeout(resumeTimer.current);
+    scannerRef.current?.stop().catch(() => {});
+  }, []);
 
-  const handleManual = (e: React.FormEvent) => {
+  const q = query.trim().toLowerCase();
+  const matches = q.length >= 2
+    ? guests.filter((g) => g.fullName.toLowerCase().includes(q) || g.id.toLowerCase().includes(q)).slice(0, 6)
+    : [];
+
+  const submitManual = (e: FormEvent) => {
     e.preventDefault();
-    if (!manualId.trim()) return;
-    scanTicket(manualId.trim().toUpperCase());
-    setManualId('');
-  };
-
-  const handleValidate = (status: TicketStatus) => {
-    if (!scanResult) return;
-    updateTicketStatus(scanResult.employee.id, scanResult.ticket.id, status);
+    if (!q) return;
+    const outcome = scan(query);
+    feedback(outcome.status === 'admitted');
+    if (outcome.status !== 'error') setQuery('');
   };
 
   return (
-    <div className="space-y-6 max-w-2xl mx-auto">
+    <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-display font-bold text-denso-slate">Scanner QR</h1>
-        <p className="text-denso-slate-light text-sm mt-1">Scan QR Code tiket untuk validasi kehadiran</p>
+        <h1 className="font-display text-5xl leading-none">Scanner pintu</h1>
+        <p className="mt-2 text-sm text-ink/60">Arahkan kamera ke QR tiket. Tamu langsung tercatat masuk; QR yang sama tidak bisa dipakai dua kali.</p>
       </div>
 
-      {/* Mode Toggle */}
-      <div className="flex gap-2 bg-denso-gray-100 p-1 rounded-xl w-fit">
-        {(['camera', 'manual'] as const).map(m => (
-          <button
-            key={m}
-            onClick={() => { setMode(m); stopScanner(); clearScan(); }}
-            className={cn(
-              'flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-all',
-              mode === m ? 'bg-white text-denso-navy shadow-sm' : 'text-denso-slate-light hover:text-denso-slate'
-            )}
-          >
-            {m === 'camera' ? <ScanQrCode className="w-4 h-4" /> : <Keyboard className="w-4 h-4" />}
-            {m === 'camera' ? 'Kamera' : 'Manual'}
-          </button>
-        ))}
-      </div>
-
-      {/* Camera Scanner */}
-      {mode === 'camera' && (
-        <div className="bg-white rounded-2xl border border-denso-gray-100 shadow-sm overflow-hidden">
-          <div className="relative bg-black min-h-[320px] flex items-center justify-center">
-            <div id="qr-reader" className="w-full" />
-
-            {!scanning && !scanResult && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
-                <div className="w-20 h-20 rounded-2xl border-4 border-dashed border-white/40 flex items-center justify-center">
-                  <ScanQrCode className="w-8 h-8 text-white/60" />
-                </div>
-                <p className="text-white/60 text-sm">Kamera belum aktif</p>
+      <div className="overflow-hidden rounded-3xl border-2 border-ink bg-ink shadow-hard">
+        <div className="relative grid min-h-[300px] place-items-center">
+          <div id={READER_ID} className="w-full [&_video]:!w-full [&_video]:object-cover" />
+          {!running && (
+            <div className="absolute inset-0 grid place-items-center text-paper/70">
+              <div className="flex flex-col items-center gap-3">
+                {cameraError ? <CameraOff className="h-10 w-10" /> : <ScanQrCode className="h-12 w-12" />}
+                <p className="text-sm">{cameraError ? 'Kamera mati' : 'Kamera belum aktif'}</p>
               </div>
-            )}
-          </div>
-
-          <div className="p-5 flex items-center justify-center gap-3">
-            {!scanning ? (
-              <button
-                onClick={startScanner}
-                className="flex items-center gap-2 px-6 py-3 bg-denso-navy text-white font-bold rounded-xl hover:bg-denso-navy-dark transition-colors"
-              >
-                <ScanQrCode className="w-5 h-5" /> Mulai Scan
-              </button>
-            ) : (
-              <button
-                onClick={stopScanner}
-                className="flex items-center gap-2 px-6 py-3 bg-red-500 text-white font-bold rounded-xl hover:bg-red-600 transition-colors"
-              >
-                <XCircle className="w-5 h-5" /> Stop
-              </button>
-            )}
-          </div>
-
-          {cameraError && (
-            <div className="mx-5 mb-5 p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-center gap-2 text-amber-700 text-sm">
-              <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-              {cameraError}
             </div>
           )}
         </div>
+        <div className="flex justify-center gap-3 border-t-2 border-ink bg-paper p-4">
+          {running ? (
+            <button className="pill pill--paper" onClick={stop}><XCircle className="h-5 w-5" /> Matikan kamera</button>
+          ) : (
+            <button className="pill pill--pink" onClick={start}><ScanQrCode className="h-5 w-5" /> Mulai scan</button>
+          )}
+        </div>
+      </div>
+
+      {cameraError && (
+        <p className="flex items-start gap-2 rounded-2xl border-2 border-ink bg-sun p-4 text-sm font-semibold">
+          <AlertTriangle className="mt-0.5 h-4 w-4 flex-none" /> {cameraError}
+        </p>
       )}
 
-      {/* Manual Input */}
-      {mode === 'manual' && (
-        <div className="bg-white rounded-2xl border border-denso-gray-100 shadow-sm p-6">
-          <p className="text-sm text-denso-slate-light mb-4">
-            Masukkan ID tiket secara manual. Contoh: <code className="bg-denso-gray-100 px-1.5 py-0.5 rounded font-mono text-denso-navy">REG-123456</code>
-          </p>
-          <form onSubmit={handleManual} className="flex gap-3">
+      <div aria-live="polite">
+        <AnimatePresence mode="popLayout">
+          {lastScan && <ResultCard outcome={lastScan} onUndo={undoCheckIn} />}
+        </AnimatePresence>
+      </div>
+
+      <section className="rounded-3xl border-2 border-ink bg-white p-5">
+        <h2 className="font-display text-2xl">Cari manual</h2>
+        <p className="mt-1 text-sm text-ink/60">Kalau QR tidak terbaca: ketik nama atau Ticket ID tamu.</p>
+        <form onSubmit={submitManual} className="mt-4 flex gap-2">
+          <label className="relative flex-1">
+            <span className="sr-only">Nama atau Ticket ID</span>
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/50" />
             <input
-              className="flex-1 px-4 py-3 border border-denso-gray-200 rounded-xl font-mono text-sm focus:outline-none focus:ring-2 focus:ring-denso-amber/30 focus:border-denso-amber uppercase"
-              placeholder="REG-XXXXXX"
-              value={manualId}
-              onChange={e => setManualId(e.target.value.toUpperCase())}
+              className="w-full rounded-full border-2 border-ink bg-paper py-2.5 pl-9 pr-4 text-sm outline-none focus:shadow-hard-sm"
+              placeholder="mis. Rina atau NEO-7KQ2M"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
             />
-            <button
-              type="submit"
-              className="px-5 py-3 bg-denso-navy text-white font-bold rounded-xl hover:bg-denso-navy-dark transition-colors"
-            >
-              Cek
-            </button>
-          </form>
-
-          {/* Quick-test: show real IDs from store */}
-          <div className="mt-4 border-t border-denso-gray-100 pt-4">
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-xs text-denso-gray-400 font-semibold">ID Tiket Tersedia di Sistem:</p>
-              <button
-                onClick={() => setShowIds(v => !v)}
-                className="text-xs text-denso-navy font-semibold flex items-center gap-1"
-              >
-                {showIds ? <><ChevronUp className="w-3 h-3"/>Sembunyikan</> : <><ChevronDown className="w-3 h-3"/>Tampilkan</>}
-              </button>
-            </div>
-            {showIds && (
-              <div className="max-h-48 overflow-y-auto space-y-2 pr-1">
-                {employees.map(emp => (
-                  <div key={emp.id}>
-                    <p className="text-[10px] font-bold text-denso-gray-400 uppercase mb-1">{emp.fullName}</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {emp.tickets.map(t => (
-                        <button
-                          key={t.id}
-                          onClick={() => { scanTicket(t.id); }}
-                          className={cn(
-                            'font-mono text-[10px] px-2.5 py-1.5 rounded-lg transition-colors border',
-                            t.status === 'active'
-                              ? 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'
-                              : 'bg-gray-50 border-gray-200 text-gray-400 line-through'
-                          )}
-                        >
-                          {t.id}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Error */}
-      {scanError && (
-        <div className="bg-red-50 border-2 border-red-300 rounded-2xl p-5 flex items-start gap-4">
-          <XCircle className="w-8 h-8 text-red-500 flex-shrink-0 mt-0.5" />
-          <div>
-            <p className="font-bold text-red-700">Tiket Tidak Ditemukan</p>
-            <p className="text-sm text-red-600 mt-1">{scanError}</p>
-            <button onClick={clearScan} className="mt-3 text-sm font-semibold text-red-600 underline flex items-center gap-1">
-              <RefreshCw className="w-3 h-3" /> Scan Ulang
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Scan Result */}
-      {scanResult && (
-        <div className={cn(
-          'bg-white border-2 rounded-2xl overflow-hidden shadow-lg',
-          STATUS_COLOR[scanResult.ticket.status]
-        )}>
-          {/* Header */}
-          <div className="px-6 py-4 border-b border-current/10 flex items-center gap-4">
-            <span className="text-4xl">{TICKET_EMOJI[scanResult.ticket.type]}</span>
-            <div>
-              <p className="font-display font-bold text-lg text-denso-slate">{scanResult.ticket.label}</p>
-              <p className="font-mono text-xs text-denso-gray-400 tracking-wider">{scanResult.ticket.id}</p>
-            </div>
-            <div className="ml-auto">
-              {scanResult.ticket.status === 'active' && <CheckCircle2 className="w-8 h-8 text-emerald-500" />}
-              {scanResult.ticket.status === 'used'   && <Clock        className="w-8 h-8 text-sky-500" />}
-              {scanResult.ticket.status === 'expired'&& <XCircle      className="w-8 h-8 text-red-500" />}
-            </div>
-          </div>
-
-          {/* Status badge */}
-          <div className="px-6 py-3 bg-white/60 border-b border-current/10">
-            <p className="text-sm font-bold">{STATUS_LABEL[scanResult.ticket.status]}</p>
-            {scanResult.ticket.scannedAt && (
-              <p className="text-xs text-denso-slate-light mt-0.5">
-                Digunakan: {new Date(scanResult.ticket.scannedAt).toLocaleString('id-ID')}
-              </p>
-            )}
-          </div>
-
-          {/* Employee info */}
-          <div className="px-6 py-4 space-y-2">
-            <p className="text-xs font-bold text-denso-gray-400 uppercase tracking-wide">Data Peserta</p>
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-denso-navy flex items-center justify-center text-white font-bold">
-                {scanResult.employee.fullName.charAt(0)}
-              </div>
-              <div>
-                <p className="font-bold text-denso-slate">{scanResult.employee.fullName}</p>
-                <p className="text-xs text-denso-slate-light">{scanResult.employee.division} · NIK {scanResult.employee.nik}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Action buttons */}
-          {scanResult.ticket.status === 'active' && (
-            <div className="px-6 py-4 border-t border-current/10 grid grid-cols-2 gap-3">
-              <button
-                onClick={() => handleValidate('used')}
-                className="flex items-center justify-center gap-2 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl transition-colors"
-              >
-                <CheckCircle2 className="w-5 h-5" /> Validasi & Tandai Digunakan
-              </button>
-              <button
-                onClick={() => handleValidate('expired')}
-                className="flex items-center justify-center gap-2 py-3 bg-red-500 hover:bg-red-600 text-white font-bold rounded-xl transition-colors"
-              >
-                <XCircle className="w-5 h-5" /> Tandai Expired
-              </button>
-            </div>
-          )}
-
-          {scanResult.ticket.status !== 'active' && (
-            <div className="px-6 py-4 border-t border-current/10 flex justify-between items-center">
-              <p className="text-sm text-denso-slate-light">Tiket ini sudah tidak aktif</p>
-              <button
-                onClick={clearScan}
-                className="flex items-center gap-2 px-4 py-2.5 bg-denso-navy text-white font-semibold rounded-xl text-sm hover:bg-denso-navy-dark transition-colors"
-              >
-                <RefreshCw className="w-4 h-4" /> Scan Berikutnya
-              </button>
-            </div>
-          )}
-
-          {scanResult.ticket.status === 'active' && (
-            <div className="px-6 pb-4">
-              <button onClick={clearScan} className="text-sm text-denso-gray-400 underline flex items-center gap-1">
-                <RefreshCw className="w-3 h-3" /> Scan tiket lain
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+          </label>
+          <button type="submit" className="pill">Cek ID</button>
+        </form>
+        {matches.length > 0 && (
+          <ul className="mt-4 divide-y divide-ink/10 rounded-2xl border-2 border-ink">
+            {matches.map((g) => (
+              <li key={g.id} className="flex items-center gap-3 px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold">{g.fullName}</p>
+                  <p className="font-mono text-xs text-ink/50">{g.id}</p>
+                </div>
+                {g.checkedInAt ? (
+                  <span className="rounded-full bg-mint px-3 py-1 text-xs font-bold">Sudah masuk</span>
+                ) : (
+                  <button
+                    className="rounded-full border-2 border-ink bg-sun px-3 py-1 text-xs font-bold"
+                    onClick={() => { checkIn(g.id); feedback(true); setQuery(''); }}
+                  >
+                    Check-in
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

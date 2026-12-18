@@ -1,53 +1,37 @@
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, Link } from 'react-router';
 import { ROUTES } from '../constants/routes';
-import { MainLayout } from '../components/layouts/MainLayout';
 import { LandingPage } from '../features/landing/LandingPage';
-import { RegistrationPage } from '../features/registration/RegistrationPage';
-import { AdminLayout, DashboardTab, EmployeeListTab, ScannerTab } from '../features/admin';
 
-function PlaceholderPage({ title }: { title: string }) {
+function NotFound() {
   return (
-    <div className="min-h-[60vh] flex items-center justify-center">
-      <div className="text-center space-y-4">
-        <h1 className="text-3xl font-bold text-denso-slate">{title}</h1>
-        <p className="text-denso-slate-light">Halaman ini sedang dalam pengembangan.</p>
+    <div className="grid min-h-svh place-items-center bg-violet p-6 text-center text-paper">
+      <div>
+        <p className="font-display text-[clamp(6rem,30vw,16rem)] leading-none">404</p>
+        <p className="mb-6 font-serif text-2xl italic">Lagu ini nggak ada di playlist.</p>
+        <Link to={ROUTES.HOME} className="pill">Balik ke beranda</Link>
       </div>
     </div>
   );
 }
 
-export const router = createBrowserRouter([
-  // ── Public routes with header+footer ──────────────────────────
-  {
-    path: '/',
-    element: <MainLayout />,
-    children: [
-      { path: ROUTES.HOME,       element: <LandingPage /> },
-      { path: ROUTES.AUTH.LOGIN, element: <PlaceholderPage title="Login" /> },
-    ],
-  },
+// Guests only ever load the landing page and the form; the admin pages
+// (and the heavy QR-scanner library) are fetched on demand.
+const admin = () => import('../features/admin');
 
-  // ── Register — standalone, no header/footer ────────────────────
+export const router = createBrowserRouter([
+  { path: ROUTES.HOME, element: <LandingPage /> },
   {
     path: ROUTES.REGISTER,
-    element: <RegistrationPage />,
+    lazy: async () => ({ Component: (await import('../features/registration/RegistrationPage')).RegistrationPage }),
   },
-
-  // ── Dashboard ──────────────────────────────────────────────────
   {
-    path: ROUTES.DASHBOARD.ROOT,
-    element: <PlaceholderPage title="Dashboard" />,
-  },
-
-  // ── Admin routes ───────────────────────────────────────────────
-  {
-    path: ROUTES.ADMIN.ROOT,
-    element: <AdminLayout />,
+    path: ROUTES.ADMIN,
+    lazy: async () => ({ Component: (await admin()).AdminLayout }),
     children: [
-      { index: true,                       element: <DashboardTab /> },
-      { path: ROUTES.ADMIN.PARTICIPANTS,   element: <EmployeeListTab /> },
-      { path: ROUTES.ADMIN.SCANNER,        element: <ScannerTab /> },
-      { path: ROUTES.ADMIN.SETTINGS,       element: <PlaceholderPage title="Pengaturan" /> },
+      { index: true, lazy: async () => ({ Component: (await admin()).DashboardTab }) },
+      { path: ROUTES.ADMIN_GUESTS, lazy: async () => ({ Component: (await admin()).GuestListTab }) },
+      { path: ROUTES.ADMIN_SCANNER, lazy: async () => ({ Component: (await admin()).ScannerTab }) },
     ],
   },
+  { path: '*', element: <NotFound /> },
 ]);

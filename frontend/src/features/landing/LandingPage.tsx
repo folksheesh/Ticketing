@@ -1,28 +1,52 @@
-import { motion } from 'framer-motion';
-import { HeroBanner } from './components/HeroBanner';
-import { CountdownSection } from './components/CountdownSection';
-import { ScheduleSection } from './components/ScheduleSection';
-import { TimelineSection } from './components/TimelineSection';
-import { VenueSection } from './components/VenueSection';
-import { FAQSection } from './components/FAQSection';
-import { SponsorsSection } from './components/SponsorsSection';
+import { useEffect, useState } from 'react';
+import { useReducedMotion } from 'framer-motion';
+import { useSmoothScroll } from '../../lib/smoothScroll';
+import { CursorFollower } from '../../components/CursorFollower';
+import { Intro } from './components/Intro';
+import { SiteHeader } from './components/SiteHeader';
+import { Hero } from './components/Hero';
+import { Marquee } from './components/Marquee';
+import { InfoSlides } from './components/InfoSlides';
+import { HowItWorks } from './components/HowItWorks';
+import { LocationSection } from './components/LocationSection';
+import { Closing } from './components/Closing';
+import '../../styles/landing.css';
+
+const INTRO_KEY = 'neo20-intro-seen';
 
 export function LandingPage() {
+  const reduce = useReducedMotion() ?? false;
+  const [introDone, setIntroDone] = useState(() => reduce || sessionStorage.getItem(INTRO_KEY) === '1');
+
+  useSmoothScroll(introDone && !reduce);
+
+  // Hold the page still while the count-in plays.
+  useEffect(() => {
+    if (introDone) return;
+    window.scrollTo(0, 0);
+    document.documentElement.style.overflow = 'hidden';
+    return () => { document.documentElement.style.overflow = ''; };
+  }, [introDone]);
+
+  const finishIntro = () => {
+    sessionStorage.setItem(INTRO_KEY, '1');
+    setIntroDone(true);
+  };
+
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.5 }}
-      className="flex flex-col"
-    >
-      <HeroBanner />
-      <CountdownSection />
-      <TimelineSection />
-      <ScheduleSection />
-      <VenueSection />
-      <FAQSection />
-      <SponsorsSection />
-    </motion.div>
+    <div className="landing">
+      <a href="#info" className="skip-link">Lewati ke info acara</a>
+      {!introDone && <Intro onDone={finishIntro} />}
+      <CursorFollower />
+      <SiteHeader />
+      <main>
+        <Hero ready={introDone} />
+        <Marquee />
+        <InfoSlides />
+        <HowItWorks />
+        <LocationSection />
+        <Closing />
+      </main>
+    </div>
   );
 }
