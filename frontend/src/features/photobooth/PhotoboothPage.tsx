@@ -286,15 +286,6 @@ export function PhotoboothPage() {
               );
             })()}
 
-            {phase === 'off' && (
-              <div className="booth__idle booth__idle--float">
-                <p>{error || 'Kameranya belum nyala.'}</p>
-                <button className="pill pill--pink" onClick={() => void startCamera(facing)}>
-                  <Camera size={18} /> Nyalain kamera
-                </button>
-              </div>
-            )}
-
             {phase === 'result' && result && (
               <motion.img
                 key={result.url}
@@ -308,6 +299,19 @@ export function PhotoboothPage() {
             )}
             {busy && phase === 'result' && <div className="booth__busy">Nyusun ulang…</div>}
           </div>
+
+          {phase === 'off' && (
+            <div className="booth__gate">
+              <div className="booth__gatecard">
+                <Camera size={34} aria-hidden="true" />
+                <h2>Nyalain kamera dulu</h2>
+                <p>{error || 'Izinkan akses kamera di browser, terus kamu bisa langsung foto.'}</p>
+                <button className="pill pill--pink booth__go" onClick={() => void startCamera(facing)}>
+                  <Camera size={18} /> Nyalain kamera
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Camera laid over the frame (not fullscreen). Its <video> stays mounted so the stream survives. */}
           <div className="booth__camwrap">

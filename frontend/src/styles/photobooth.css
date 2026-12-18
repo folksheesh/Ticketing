@@ -165,3 +165,10 @@
 .booth__status { min-height: 1.4rem; text-align: center; font-weight: 700; font-size: 0.92rem; max-width: 30rem; }
 .booth__go { min-height: 3rem; }
 @media (max-width: 520px) { .booth__cam { border-width: 3px; } .booth__machine { padding: 0.6rem; } }
+
+/* "camera is off" prompt, centred over the whole frame */
+.booth__gate { position: absolute; inset: 0; z-index: 7; display: grid; place-items: center; padding: 0.8rem; background: rgb(23 15 46 / 0.55); backdrop-filter: blur(2px); border-radius: 1rem; }
+.booth__gatecard { width: min(100%, 20rem); display: grid; justify-items: center; gap: 0.6rem; text-align: center; padding: 1.4rem 1.2rem; border-radius: 1.4rem; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); }
+.booth__gatecard h2 { font-family: var(--font-display); font-size: 1.9rem; line-height: 1; }
+.booth__gatecard p { font-weight: 600; font-size: 0.9rem; opacity: 0.8; }
+.booth__gatecard .booth__go { width: 100%; justify-content: center; animation: none; }
