@@ -38,7 +38,23 @@ export function Microphone(props: Props) {
   );
 }
 
-export function Vinyl({ label = 'NEO20', ...props }: Props & { label?: string }) {
+/** The NEO20 company logo (transparent PNG in /public). */
+export const LOGO_SRC = '/neo20-logo.png';
+
+/**
+ * The logo on a cream disc with an ink outline, so its blue ring stays
+ * readable on violet, pink and dark backgrounds alike.
+ */
+export function LogoBadge({ className = '', alt = 'NEO20', style }: { className?: string; alt?: string; style?: CSSProperties }) {
+  return (
+    <span className={`logo-badge ${className}`} style={style}>
+      <img src={LOGO_SRC} alt={alt} draggable={false} />
+    </span>
+  );
+}
+
+/** A record whose label is the NEO20 logo. */
+export function Vinyl(props: Props) {
   return (
     <svg viewBox="0 0 400 400" aria-hidden="true" {...props}>
       <circle cx="200" cy="200" r="196" fill={INK} />
@@ -47,11 +63,9 @@ export function Vinyl({ label = 'NEO20', ...props }: Props & { label?: string })
       ))}
       <path d="M200 10a190 190 0 0 1 150 72" stroke="#fff" strokeOpacity=".22" strokeWidth="18" fill="none" strokeLinecap="round" />
       <path d="M50 318a190 190 0 0 0 60 52" stroke="#fff" strokeOpacity=".12" strokeWidth="14" fill="none" strokeLinecap="round" />
-      <circle cx="200" cy="200" r="70" fill="var(--vinyl-label, #ff4f9a)" />
-      <circle cx="200" cy="200" r="70" fill="none" stroke={INK} strokeWidth="3" strokeDasharray="4 6" opacity=".4" />
-      <text x="200" y="186" textAnchor="middle" fontFamily="Anton, Impact, sans-serif" fontSize="30" fill={INK}>{label}</text>
-      <text x="200" y="236" textAnchor="middle" fontFamily="'Instrument Serif', serif" fontStyle="italic" fontSize="20" fill={INK}>side A · sing</text>
-      <circle cx="200" cy="200" r="7" fill="var(--paper, #fff4e2)" />
+      <circle cx="200" cy="200" r="76" fill="var(--vinyl-label, #fff4e2)" />
+      <circle cx="200" cy="200" r="76" fill="none" stroke="var(--pink, #ff4f9a)" strokeWidth="6" />
+      <image href={LOGO_SRC} x="140" y="140" width="120" height="120" />
     </svg>
   );
 }

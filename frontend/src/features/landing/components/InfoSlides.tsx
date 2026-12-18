@@ -82,7 +82,7 @@ export function InfoSlides() {
           giant="NYANYI"
           heading="Karaoke bareng NEO20."
           body="Satu ruangan, mic yang direbutin, dan playlist yang nggak ada habisnya. Bukan konser, bukan lomba: cuma kita, lagu favorit, dan suara yang pas-pasan."
-          aside={<><b>{EVENT.capacity}</b> kursi<br />khusus undangan</>}
+          aside={<>Bawa suara terbaikmu,<br /><b>sisanya urusan mic.</b></>}
           art={<Microphone className="slide__mic" />}
           local={local1}
           reduce={reduce}

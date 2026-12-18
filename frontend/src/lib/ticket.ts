@@ -2,6 +2,8 @@ import QRCode from 'qrcode';
 import { EVENT, EVENT_TIME, formatEventDate } from '../constants/event';
 import type { Guest } from '../types/guest';
 
+const LOGO_SRC = '/neo20-logo.png';
+
 /*
  * The site has no server, so a ticket carries its own guest data inside the QR code.
  * The door scanner can then admit someone who registered on their own phone:
@@ -155,7 +157,6 @@ export async function renderTicketPng(guest: Guest): Promise<Blob> {
   const ink = '#170f2e';
   const paper = '#fff4e2';
   const pink = '#ff4f9a';
-  const sun = '#ffd23f';
   const violet = '#5b2bf0';
 
   // Background
@@ -260,24 +261,26 @@ export async function renderTicketPng(guest: Guest): Promise<Blob> {
   const hint = ['Tunjukkan QR ini', 'di pintu masuk.', 'Satu tiket,', 'satu orang.'];
   hint.forEach((line, i) => ctx.fillText(line, tx, qy + 220 + i * 54));
 
-  // Sun sticker
-  ctx.save();
-  ctx.translate(x + w - 150, y + 150);
-  ctx.rotate(0.25);
-  ctx.fillStyle = sun;
-  ctx.beginPath();
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2;
-    const rad = i % 2 === 0 ? 92 : 76;
-    ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+  // NEO20 logo on a cream disc, tilted like a sticker
+  const logo = await loadImage(LOGO_SRC).catch(() => null);
+  if (logo) {
+    ctx.save();
+    ctx.translate(x + w - 170, y + 190);
+    ctx.rotate(0.14);
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    ctx.arc(10, 10, 130, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = paper;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.arc(0, 0, 130, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.drawImage(logo, -108, -108, 216, 216);
+    ctx.restore();
   }
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = ink;
-  ctx.textAlign = 'center';
-  ctx.font = '42px Anton, Impact, sans-serif';
-  ctx.fillText('SING!', 0, 15);
-  ctx.restore();
 
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('toBlob failed'))), 'image/png');

@@ -119,3 +119,18 @@ input:-webkit-autofill:focus {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* NEO20 logo on a cream disc */
+.logo-badge {
+  display: inline-block; vertical-align: middle; flex: none; line-height: 0; box-sizing: border-box;
+  aspect-ratio: 1; border-radius: 50%;
+  background: var(--paper); border: 2.5px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+/* % margins on the img resolve against the badge, so the inset scales with it */
+.logo-badge img { width: 86%; height: 86%; margin: 7%; object-fit: contain; display: block; }
+
+/* One-shot note/sparkle burst (components/Confetti) */
+.confetti { position: absolute; z-index: 1; left: 50%; top: 40%; width: 0; height: 0; pointer-events: none; }
+.confetti__bit { position: absolute; display: block; translate: -50% -50%; }
+.confetti__bit svg { width: 100%; display: block; }

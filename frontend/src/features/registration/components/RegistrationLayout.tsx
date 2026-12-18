@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { ArrowLeft, Clock3, MapPin, CalendarDays } from 'lucide-react';
 import { EVENT, EVENT_TIME, formatEventDate } from '../../../constants/event';
 import { ROUTES } from '../../../constants/routes';
-import { CircleText, Note, Sparkle, Vinyl } from '../../../components/illustrations';
+import { CircleText, LogoBadge, Note, Sparkle, Vinyl } from '../../../components/illustrations';
 import { useRegistrationStore } from '../store/useRegistrationStore';
 import { RegisterForm } from './RegisterForm';
 import { TicketView } from './TicketView';
@@ -16,9 +16,12 @@ export function RegistrationLayout() {
   return (
     <div className="reg">
       <aside className="reg__side">
-        <Link to={ROUTES.HOME} className="reg__back">
-          <ArrowLeft aria-hidden="true" size={18} /> Beranda
-        </Link>
+        <div className="reg__top">
+          <Link to={ROUTES.HOME} className="reg__back">
+            <ArrowLeft aria-hidden="true" size={18} /> Beranda
+          </Link>
+          <LogoBadge className="reg__logo" alt="NEO20" />
+        </div>
 
         <div className="reg__side-art" aria-hidden="true">
           <motion.div
@@ -29,7 +32,7 @@ export function RegistrationLayout() {
           >
             <Vinyl className="spin-slow" />
           </motion.div>
-          <div className="reg__badge"><CircleText className="spin-slow-reverse" text="YOU'RE INVITED · NEO20 · SING LOUD · " /></div>
+          <div className="reg__badge"><CircleText className="spin-slow-reverse" text="SEE YOU THERE · NEO20 · SING LOUD · " /></div>
           <Note className="reg__float reg__float--a" />
           <Sparkle className="reg__float reg__float--b" />
           <Note double className="reg__float reg__float--c" />
@@ -42,7 +45,7 @@ export function RegistrationLayout() {
             animate={{ y: 0, opacity: 1 }}
             transition={{ duration: 0.9, ease, delay: 0.15 }}
           >
-            Kamu <em>diundang.</em>
+            Ayo <em>nyanyi bareng.</em>
           </motion.h1>
           <ul className="reg__facts">
             <li><Clock3 aria-hidden="true" /> {EVENT_TIME}</li>

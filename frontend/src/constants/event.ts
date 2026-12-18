@@ -8,14 +8,12 @@ export const EVENT = {
   title: 'Karaoke Day',
   /**
    * Event date as 'YYYY-MM-DD'. Leave `null` until it is confirmed:
-   * the site then says the date is shared in the invitation, and the countdown stays hidden.
+   * the site then says the date is coming soon, and the countdown stays hidden.
    */
   date: null as string | null,
   startTime: '12.00',
   endTime: '18.00',
   timezone: 'WIB',
-  /** Invitation-only: how many seats there are. */
-  capacity: 40,
   venue: {
     name: 'Inul Vizta Thamrin',
     building: 'Sarinah',
@@ -28,7 +26,7 @@ export const EVENT_TIME = `${EVENT.startTime}–${EVENT.endTime} ${EVENT.timezon
 
 /** "Sabtu, 14 Februari 2027", or a fallback line when the date is not set yet. */
 export function formatEventDate(): string {
-  if (!EVENT.date) return 'Tanggal diinfokan di undangan';
+  if (!EVENT.date) return 'Tanggal segera diumumkan';
   const d = new Date(`${EVENT.date}T00:00:00+07:00`);
   return d.toLocaleDateString('id-ID', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta',

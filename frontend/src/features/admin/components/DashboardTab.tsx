@@ -22,10 +22,10 @@ export function DashboardTab() {
   const guests = useAdminStore((s) => s.guests);
   const total = guests.length;
   const inside = guests.filter((g) => g.checkedInAt).length;
-  const pct = Math.min(100, Math.round((total / EVENT.capacity) * 100));
+  const pct = total ? Math.round((inside / total) * 100) : 0;
 
   const recent = [...guests]
-    .map((g) => ({ g, at: g.checkedInAt ?? g.registeredAt, kind: g.checkedInAt ? 'masuk' : 'daftar' }))
+    .map((g) => ({ g, at: g.checkedInAt ?? g.registeredAt, kind: g.checkedInAt ? 'hadir' : 'daftar' }))
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, 8);
 
@@ -41,18 +41,19 @@ export function DashboardTab() {
         </Link>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-3xl border-2 border-ink bg-violet p-7 text-paper shadow-hard lg:row-span-1">
-          <p className="text-sm font-bold uppercase tracking-widest text-paper/70">Kursi terisi</p>
+          <p className="text-sm font-bold uppercase tracking-widest text-paper/70">Kehadiran</p>
           <p className="mt-2 font-display text-7xl leading-none">
-            {total}<span className="text-3xl text-paper/60"> / {EVENT.capacity}</span>
+            {inside}<span className="text-3xl text-paper/60"> / {total}</span>
           </p>
           <div className="mt-6 h-3 overflow-hidden rounded-full bg-white/20">
             <div className="h-full rounded-full bg-sun transition-[width] duration-700" style={{ width: `${pct}%` }} />
           </div>
-          <p className="mt-2 text-xs text-paper/70">{Math.max(0, EVENT.capacity - total)} kursi tersisa</p>
+          <p className="mt-2 text-xs text-paper/70">{total ? `${pct}% tamu terdaftar sudah hadir` : 'Belum ada tamu terdaftar'}</p>
         </div>
-        <Stat label="Sudah masuk" value={inside} sub={total ? `${Math.round((inside / total) * 100)}% dari yang terdaftar` : 'Belum ada tamu'} icon={UserCheck} tone="bg-mint" />
+        <Stat label="Terdaftar" value={total} sub="Di perangkat ini" icon={Users} tone="bg-pink" />
+        <Stat label="Sudah hadir" value={inside} sub="Dikonfirmasi lewat scanner" icon={UserCheck} tone="bg-mint" />
         <Stat label="Belum datang" value={total - inside} sub="Terdaftar, belum di-scan" icon={Clock} tone="bg-sun" />
       </div>
 
@@ -87,7 +88,7 @@ export function DashboardTab() {
                   <p className="truncate font-semibold">{g.fullName}</p>
                   <p className="font-mono text-xs text-ink/50">{g.id}</p>
                 </div>
-                <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${kind === 'masuk' ? 'bg-mint' : 'bg-sun'}`}>{kind}</span>
+                <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${kind === 'hadir' ? 'bg-mint' : 'bg-sun'}`}>{kind}</span>
                 <time className="w-24 text-right text-xs text-ink/60" dateTime={at}>
                   {new Date(at).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
                 </time>

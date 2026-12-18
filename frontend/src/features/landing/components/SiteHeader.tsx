@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { motion, useMotionValueEvent, useScroll } from 'framer-motion';
 import { ROUTES } from '../../../constants/routes';
 import { scrollToTarget } from '../../../lib/smoothScroll';
+import { LogoBadge } from '../../../components/illustrations';
 
 const LINKS = [
   { label: 'Info', href: '#info' },
@@ -31,7 +32,7 @@ export function SiteHeader() {
         className="site-header__brand"
         onClick={(e) => { e.preventDefault(); scrollToTarget('#top'); }}
       >
-        NEO<span>20</span>
+        <LogoBadge className="site-header__logo" alt="NEO20, kembali ke atas" />
       </a>
       <nav className="site-header__nav" aria-label="Navigasi">
         {LINKS.map((l) => (

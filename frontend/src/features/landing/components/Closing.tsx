@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
 import { EVENT, EVENT_TIME, eventStart } from '../../../constants/event';
 import { ROUTES } from '../../../constants/routes';
-import { Burst, Cassette, Microphone, Vinyl } from '../../../components/illustrations';
+import { Cassette, LogoBadge, Microphone, Vinyl } from '../../../components/illustrations';
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
@@ -79,7 +79,7 @@ export function Closing() {
         ))}
       </h2>
       <p className="closing__sub">
-        Kursinya cuma <b>{EVENT.capacity}</b>. Ambil punyamu, lalu sampai ketemu jam <b>{EVENT.startTime}</b>.
+        Ambil tiketmu, lalu sampai ketemu jam <b>{EVENT.startTime}</b> di <b>{EVENT.venue.building}</b>.
       </p>
 
       {countdown && (
@@ -97,9 +97,7 @@ export function Closing() {
           <Vinyl className="pile-item pile-item--vinyl spin-slow" />
           <Cassette className="pile-item pile-item--tape" />
           <Microphone className="pile-item pile-item--mic" />
-          <Burst className="pile-item pile-item--burst">
-            <text x="100" y="112" textAnchor="middle" fontFamily="Anton, Impact, sans-serif" fontSize="34" fill="var(--ink)">ENCORE</text>
-          </Burst>
+          <LogoBadge className="pile-item pile-item--logo" alt="" />
         </motion.div>
         <p className="site-footer__brand" aria-hidden="true">NEO20</p>
         <div className="site-footer__row">

@@ -109,7 +109,7 @@ export function GuestListTab() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-5xl leading-none">Daftar tamu</h1>
-          <p className="mt-2 text-sm text-ink/60">{guests.length} dari {EVENT.capacity} kursi terisi di perangkat ini.</p>
+          <p className="mt-2 text-sm text-ink/60">{guests.length} tamu terdaftar · {guests.filter((g) => g.checkedInAt).length} sudah hadir.</p>
         </div>
         <button className="pill pill--paper" onClick={() => exportCsv(guests)} disabled={guests.length === 0}>
           <Download className="h-4 w-4" /> Export CSV

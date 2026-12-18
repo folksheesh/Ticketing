@@ -1,106 +1,88 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Html5Qrcode, Html5QrcodeScannerState } from 'html5-qrcode';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ScanQrCode, CheckCircle2, XCircle, AlertTriangle, Search, Undo2, CameraOff } from 'lucide-react';
+import { ScanQrCode, XCircle, AlertTriangle, Search, CameraOff, Check } from 'lucide-react';
 import { useAdminStore, type ScanOutcome } from '../store/useAdminStore';
-import { cn } from '../../../lib/cn';
+import { playError, playFound, playWelcome } from '../../../lib/sound';
+import { WelcomeStage, WELCOME_MS, NOTICE_MS, type StageState } from './WelcomeStage';
+import '../../../styles/scanner.css';
 
 const READER_ID = 'qr-reader';
-const RESULT_MS = 2600;
 
-/** Short beep + buzz so the door person knows without looking. */
-function feedback(ok: boolean) {
-  navigator.vibrate?.(ok ? 80 : [60, 60, 60]);
-  try {
-    const ctx = new AudioContext();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.frequency.value = ok ? 880 : 220;
-    gain.gain.setValueAtTime(0.15, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.25);
-    osc.onended = () => ctx.close();
-  } catch { /* no audio: fine */ }
+function toStage(outcome: ScanOutcome): StageState {
+  if (outcome.status === 'ready') return { phase: 'ready', guest: outcome.guest, isNew: outcome.isNew };
+  if (outcome.status === 'already') return { phase: 'already', guest: outcome.guest };
+  return { phase: 'error', message: outcome.message };
 }
 
-function ResultCard({ outcome, onUndo }: { outcome: ScanOutcome; onUndo: (id: string) => void }) {
-  const tone =
-    outcome.status === 'admitted' ? 'bg-mint' : outcome.status === 'already' ? 'bg-sun' : 'bg-pink';
-  const Icon = outcome.status === 'admitted' ? CheckCircle2 : outcome.status === 'already' ? AlertTriangle : XCircle;
-  const title =
-    outcome.status === 'admitted' ? 'Silakan masuk!' : outcome.status === 'already' ? 'Sudah masuk' : 'Tidak valid';
-
-  return (
-    <motion.div
-      key={'guest' in outcome ? outcome.guest.id + outcome.status : outcome.message}
-      initial={{ scale: 0.9, opacity: 0, y: 20 }}
-      animate={{ scale: 1, opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -10 }}
-      transition={{ type: 'spring', stiffness: 400, damping: 26 }}
-      className={cn('rounded-3xl border-2 border-ink p-6 shadow-hard', tone)}
-      role="status"
-    >
-      <div className="flex items-start gap-4">
-        <Icon className="h-10 w-10 flex-none" />
-        <div className="min-w-0 flex-1">
-          <p className="font-display text-4xl leading-none">{title}</p>
-          {'guest' in outcome ? (
-            <>
-              <p className="mt-3 truncate font-display text-3xl">{outcome.guest.fullName}</p>
-              <p className="font-mono text-sm">{outcome.guest.id}</p>
-              {outcome.status === 'already' && outcome.guest.checkedInAt && (
-                <p className="mt-1 text-sm font-semibold">
-                  Masuk jam {new Date(outcome.guest.checkedInAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}. Tiket ini sudah dipakai.
-                </p>
-              )}
-              {outcome.status === 'admitted' && outcome.isNew && (
-                <p className="mt-1 text-xs font-semibold opacity-70">Didaftarkan dari HP tamu, baru tercatat di perangkat ini.</p>
-              )}
-            </>
-          ) : (
-            <p className="mt-2 font-semibold">{outcome.message}</p>
-          )}
-        </div>
-      </div>
-      {outcome.status === 'admitted' && (
-        <button className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold underline underline-offset-4" onClick={() => onUndo(outcome.guest.id)}>
-          <Undo2 className="h-4 w-4" /> Batalkan
-        </button>
-      )}
-    </motion.div>
-  );
+function timeOf(iso?: string) {
+  return iso ? new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
 }
 
 export function ScannerTab() {
-  const { guests, scan, checkIn, undoCheckIn, lastScan, clearScan } = useAdminStore();
+  const guests = useAdminStore((s) => s.guests);
+  const { lookup, lookupGuest, confirmAttendance, undoCheckIn } = useAdminStore.getState();
+
   const [running, setRunning] = useState(false);
   const [cameraError, setCameraError] = useState('');
   const [query, setQuery] = useState('');
+  const [stage, setStage] = useState<StageState | null>(null);
+
   const scannerRef = useRef<Html5Qrcode | null>(null);
+  const stageOpen = useRef(false);
   const lastRef = useRef({ text: '', at: 0 });
-  const resumeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const autoClose = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const pauseCamera = () => {
+    const s = scannerRef.current;
+    if (s?.getState() === Html5QrcodeScannerState.SCANNING) s.pause(true);
+  };
+  const resumeCamera = () => {
+    const s = scannerRef.current;
+    if (s?.getState() === Html5QrcodeScannerState.PAUSED) s.resume();
+  };
+
+  const closeStage = useCallback(() => {
+    clearTimeout(autoClose.current);
+    stageOpen.current = false;
+    setStage(null);
+    // Let the exit animation clear the camera view first.
+    setTimeout(resumeCamera, 450);
+  }, []);
+
+  const openStage = (next: StageState) => {
+    clearTimeout(autoClose.current);
+    stageOpen.current = true;
+    pauseCamera();
+    setStage(next);
+    if (next.phase === 'ready') playFound();
+    else if (next.phase === 'welcomed') playWelcome();
+    else playError();
+    if (next.phase === 'welcomed') autoClose.current = setTimeout(closeStage, WELCOME_MS);
+    if (next.phase === 'already' || next.phase === 'error') autoClose.current = setTimeout(closeStage, NOTICE_MS);
+  };
 
   const handleDecoded = (text: string) => {
+    if (stageOpen.current) return;
     const now = Date.now();
     if (text === lastRef.current.text && now - lastRef.current.at < 4000) return;
     lastRef.current = { text, at: now };
-    const outcome = scan(text);
-    feedback(outcome.status === 'admitted');
+    openStage(toStage(lookup(text)));
+  };
 
-    const s = scannerRef.current;
-    if (s?.getState() === Html5QrcodeScannerState.SCANNING) s.pause(true);
-    clearTimeout(resumeTimer.current);
-    resumeTimer.current = setTimeout(() => {
-      const sc = scannerRef.current;
-      if (sc?.getState() === Html5QrcodeScannerState.PAUSED) sc.resume();
-    }, RESULT_MS);
+  const confirm = () => {
+    if (stage?.phase !== 'ready') return;
+    openStage({ phase: 'welcomed', guest: confirmAttendance(stage.guest) });
+  };
+
+  const undo = (id: string) => {
+    undoCheckIn(id);
+    lastRef.current = { text: '', at: 0 };
+    closeStage();
   };
 
   const start = async () => {
     setCameraError('');
-    clearScan();
     try {
       const scanner = new Html5Qrcode(READER_ID, { verbose: false });
       scannerRef.current = scanner;
@@ -119,7 +101,6 @@ export function ScannerTab() {
   };
 
   const stop = async () => {
-    clearTimeout(resumeTimer.current);
     const s = scannerRef.current;
     scannerRef.current = null;
     setRunning(false);
@@ -127,7 +108,7 @@ export function ScannerTab() {
   };
 
   useEffect(() => () => {
-    clearTimeout(resumeTimer.current);
+    clearTimeout(autoClose.current);
     scannerRef.current?.stop().catch(() => {});
   }, []);
 
@@ -139,29 +120,47 @@ export function ScannerTab() {
   const submitManual = (e: FormEvent) => {
     e.preventDefault();
     if (!q) return;
-    const outcome = scan(query);
-    feedback(outcome.status === 'admitted');
-    if (outcome.status !== 'error') setQuery('');
+    const exact = matches.length === 1 ? lookupGuest(matches[0].id) : lookup(query);
+    openStage(toStage(exact));
+    if (exact.status !== 'error') setQuery('');
   };
+
+  const arrivals = useMemo(
+    () => guests.filter((g) => g.checkedInAt).sort((a, b) => (b.checkedInAt! > a.checkedInAt! ? 1 : -1)).slice(0, 8),
+    [guests],
+  );
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
         <h1 className="font-display text-5xl leading-none">Scanner pintu</h1>
-        <p className="mt-2 text-sm text-ink/60">Arahkan kamera ke QR tiket. Tamu langsung tercatat masuk; QR yang sama tidak bisa dipakai dua kali.</p>
+        <p className="mt-2 text-sm text-ink/60">
+          Arahkan kamera ke QR tiket. Nama tamu muncul di layar, lalu tekan <b>Konfirmasi hadir</b> untuk mencatat kehadirannya.
+        </p>
       </div>
 
-      <div className="overflow-hidden rounded-3xl border-2 border-ink bg-ink shadow-hard">
-        <div className="relative grid min-h-[300px] place-items-center">
+      <div className="scanbox">
+        <div className="scanbox__view">
           <div id={READER_ID} className="w-full [&_video]:!w-full [&_video]:object-cover" />
-          {!running && (
-            <div className="absolute inset-0 grid place-items-center text-paper/70">
-              <div className="flex flex-col items-center gap-3">
-                {cameraError ? <CameraOff className="h-10 w-10" /> : <ScanQrCode className="h-12 w-12" />}
-                <p className="text-sm">{cameraError ? 'Kamera mati' : 'Kamera belum aktif'}</p>
-              </div>
+          {running && (
+            <div className="scanbox__frame" aria-hidden="true">
+              <span /><span /><span /><span />
+              <i className="scanbox__laser" />
             </div>
           )}
+          {!running && (
+            <div className="scanbox__idle">
+              <motion.div
+                animate={cameraError ? undefined : { scale: [1, 1.08, 1] }}
+                transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+                className="flex flex-col items-center gap-3"
+              >
+                {cameraError ? <CameraOff className="h-10 w-10" /> : <ScanQrCode className="h-14 w-14" />}
+                <p className="text-sm">{cameraError ? 'Kamera mati' : 'Kamera belum aktif'}</p>
+              </motion.div>
+            </div>
+          )}
+          {running && <p className="scanbox__live"><span className="scanbox__dot" /> Siap scan</p>}
         </div>
         <div className="flex justify-center gap-3 border-t-2 border-ink bg-paper p-4">
           {running ? (
@@ -178,15 +177,9 @@ export function ScannerTab() {
         </p>
       )}
 
-      <div aria-live="polite">
-        <AnimatePresence mode="popLayout">
-          {lastScan && <ResultCard outcome={lastScan} onUndo={undoCheckIn} />}
-        </AnimatePresence>
-      </div>
-
       <section className="rounded-3xl border-2 border-ink bg-white p-5">
         <h2 className="font-display text-2xl">Cari manual</h2>
-        <p className="mt-1 text-sm text-ink/60">Kalau QR tidak terbaca: ketik nama atau Ticket ID tamu.</p>
+        <p className="mt-1 text-sm text-ink/60">Kalau QR tidak terbaca: ketik nama atau Ticket ID, lalu pilih tamunya.</p>
         <form onSubmit={submitManual} className="mt-4 flex gap-2">
           <label className="relative flex-1">
             <span className="sr-only">Nama atau Ticket ID</span>
@@ -198,7 +191,7 @@ export function ScannerTab() {
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
-          <button type="submit" className="pill">Cek ID</button>
+          <button type="submit" className="pill">Cari</button>
         </form>
         {matches.length > 0 && (
           <ul className="mt-4 divide-y divide-ink/10 rounded-2xl border-2 border-ink">
@@ -209,13 +202,13 @@ export function ScannerTab() {
                   <p className="font-mono text-xs text-ink/50">{g.id}</p>
                 </div>
                 {g.checkedInAt ? (
-                  <span className="rounded-full bg-mint px-3 py-1 text-xs font-bold">Sudah masuk</span>
+                  <span className="rounded-full bg-mint px-3 py-1 text-xs font-bold">Hadir {timeOf(g.checkedInAt)}</span>
                 ) : (
                   <button
                     className="rounded-full border-2 border-ink bg-sun px-3 py-1 text-xs font-bold"
-                    onClick={() => { checkIn(g.id); feedback(true); setQuery(''); }}
+                    onClick={() => { openStage(toStage(lookupGuest(g.id))); setQuery(''); }}
                   >
-                    Check-in
+                    Pilih
                   </button>
                 )}
               </li>
@@ -223,6 +216,37 @@ export function ScannerTab() {
           </ul>
         )}
       </section>
+
+      <section className="rounded-3xl border-2 border-ink bg-white p-5">
+        <h2 className="font-display text-2xl">Baru datang</h2>
+        {arrivals.length === 0 ? (
+          <p className="mt-2 text-sm text-ink/60">Belum ada yang dikonfirmasi hadir.</p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            <AnimatePresence initial={false}>
+              {arrivals.map((g) => (
+                <motion.li
+                  key={g.id}
+                  layout
+                  initial={{ opacity: 0, x: -24, scale: 0.96 }}
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  exit={{ opacity: 0, x: 24 }}
+                  transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                  className="flex items-center gap-3 rounded-2xl border-2 border-ink bg-paper px-3 py-2"
+                >
+                  <span className="grid h-8 w-8 flex-none place-items-center rounded-full border-2 border-ink bg-mint">
+                    <Check className="h-4 w-4" strokeWidth={3} />
+                  </span>
+                  <span className="min-w-0 flex-1 truncate font-semibold">{g.fullName}</span>
+                  <span className="font-mono text-xs text-ink/60">{timeOf(g.checkedInAt)}</span>
+                </motion.li>
+              ))}
+            </AnimatePresence>
+          </ul>
+        )}
+      </section>
+
+      <WelcomeStage state={stage} onConfirm={confirm} onCancel={closeStage} onUndo={undo} onClose={closeStage} />
     </div>
   );
 }

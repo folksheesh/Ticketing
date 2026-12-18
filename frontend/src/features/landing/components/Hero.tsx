@@ -41,7 +41,7 @@ export function Hero({ ready }: { ready: boolean }) {
             animate={show ? { opacity: 1, y: 0 } : undefined}
             transition={{ duration: 0.7, ease, delay: 0.1 }}
           >
-            <Sparkle className="hero__kicker-star" /> Khusus undangan · {EVENT.capacity} kursi
+            <Sparkle className="hero__kicker-star" /> {EVENT.name} · {EVENT.title}
           </motion.p>
 
           <h1 id="hero-title" className="hero__title">
@@ -114,7 +114,7 @@ export function Hero({ ready }: { ready: boolean }) {
           </motion.div>
 
           <div className="hero__badge">
-            <CircleText className="spin-slow-reverse" text="INVITE ONLY · SING LOUD · NEO20 · " />
+            <CircleText className="spin-slow-reverse" text="SING LOUD · NEO20 · KARAOKE DAY · " />
             <span>♪</span>
           </div>
 

@@ -19,6 +19,8 @@
     var(--ink);
   color: var(--paper);
 }
+.reg__top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.reg__logo { width: clamp(52px, 5vw, 68px); box-shadow: 3px 3px 0 var(--pink); }
 .reg__back {
   display: inline-flex; align-items: center; gap: 0.4rem; width: fit-content;
   color: var(--paper); text-decoration: none; font-weight: 700; font-size: 0.95rem;
@@ -124,9 +126,6 @@
   background: var(--ink); border-radius: 999px; box-shadow: inset 0 -5px 0 #000;
 }
 .ticket-clip { position: relative; z-index: 2; overflow: hidden; margin-top: -8px; padding: 0 12px 16px; margin-inline: -12px; }
-.confetti { position: absolute; z-index: 1; left: 50%; top: 40%; width: 0; height: 0; }
-.confetti__bit { position: absolute; display: block; translate: -50% -50%; }
-.confetti__bit svg { width: 100%; display: block; }
 
 .ticket {
   --notch: 18px;
@@ -144,6 +143,7 @@
 .ticket__admit { font-weight: 700; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; }
 .ticket__brand { font-family: var(--font-display); font-size: clamp(3.4rem, 9vw, 4.8rem); line-height: 0.95; }
 .ticket__sub { font-family: var(--font-serif); font-style: italic; font-size: 1.5rem; line-height: 1; color: var(--paper); }
+.ticket__logo { position: absolute; right: 1.1rem; top: 50%; translate: 0 -50%; width: clamp(78px, 20vw, 104px); rotate: 8deg; }
 .ticket__body { padding: 1.1rem 1.4rem 1.2rem; }
 .ticket__label { margin: 0; font-weight: 700; font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.55; }
 .ticket__name {
@@ -190,7 +190,8 @@
     position: relative; height: auto; grid-template-rows: auto auto;
     grid-template-columns: 1fr auto; gap: 0.6rem 1rem; padding: 1rem 1.2rem 1.4rem;
   }
-  .reg__back { grid-column: 1 / -1; }
+  .reg__top { grid-column: 1 / -1; }
+  .reg__logo { width: 48px; }
   .reg__side-art { grid-column: 2; grid-row: 2; width: 120px; align-self: end; }
   .reg__badge, .reg__float--a, .reg__float--c { display: none; }
   .reg__side-copy { grid-column: 1; grid-row: 2; }

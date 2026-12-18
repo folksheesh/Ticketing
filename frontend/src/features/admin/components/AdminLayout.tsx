@@ -4,6 +4,7 @@ import { LayoutDashboard, Users, ScanQrCode, Menu, X, ExternalLink } from 'lucid
 import { ROUTES } from '../../../constants/routes';
 import { EVENT } from '../../../constants/event';
 import { cn } from '../../../lib/cn';
+import { LogoBadge } from '../../../components/illustrations';
 
 const navItems = [
   { icon: LayoutDashboard, label: 'Dashboard', to: ROUTES.ADMIN, end: true },
@@ -25,9 +26,8 @@ export function AdminLayout() {
         )}
       >
         <div className="flex items-center gap-3 px-5 py-5">
-          <span className="font-display text-3xl leading-none">
-            NEO<span className="text-pink">20</span>
-          </span>
+          <LogoBadge className="w-12" alt="NEO20" />
+          <span className="font-display text-2xl leading-none">NEO20</span>
           <span className="rounded-full bg-sun px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-ink">admin</span>
           <button className="ml-auto lg:hidden" onClick={() => setOpen(false)} aria-label="Tutup menu">
             <X className="h-5 w-5" />
@@ -68,7 +68,8 @@ export function AdminLayout() {
           <button onClick={() => setOpen(true)} aria-label="Buka menu" className="-ml-1 p-1">
             <Menu className="h-6 w-6" />
           </button>
-          <span className="font-display text-xl">NEO<span className="text-pink">20</span> admin</span>
+          <LogoBadge className="w-9" alt="" />
+          <span className="font-display text-xl">NEO20 admin</span>
         </header>
         <main className="flex-1 p-4 sm:p-6 lg:p-10">
           <Outlet />

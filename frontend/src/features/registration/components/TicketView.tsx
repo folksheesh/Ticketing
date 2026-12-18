@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, Download, Home, RotateCcw } from 'lucide-react';
@@ -7,49 +7,10 @@ import { ROUTES } from '../../../constants/routes';
 import { renderTicketPng, ticketQrDataUrl } from '../../../lib/ticket';
 import type { Guest } from '../../../types/guest';
 import { useRegistrationStore } from '../store/useRegistrationStore';
-import { Note, Sparkle } from '../../../components/illustrations';
+import { LogoBadge } from '../../../components/illustrations';
+import { Confetti } from '../../../components/Confetti';
 
 const ease = [0.16, 1, 0.3, 1] as const;
-const CONFETTI_COLORS = ['var(--pink)', 'var(--sun)', 'var(--mint)', 'var(--violet)', 'var(--paper)'];
-
-/** A one-shot burst of notes and sparkles from behind the ticket. */
-function Confetti() {
-  const pieces = useMemo(
-    () =>
-      Array.from({ length: 26 }, (_, i) => {
-        const angle = (i / 26) * Math.PI * 2 + Math.random() * 0.3;
-        const dist = 160 + Math.random() * 220;
-        return {
-          x: Math.cos(angle) * dist,
-          y: Math.sin(angle) * dist - 80,
-          rotate: Math.random() * 540 - 270,
-          size: 16 + Math.random() * 22,
-          color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-          kind: i % 3,
-          delay: Math.random() * 0.15,
-        };
-      }),
-    [],
-  );
-
-  return (
-    <div className="confetti" aria-hidden="true">
-      {pieces.map((p, i) => (
-        <motion.span
-          key={i}
-          className="confetti__bit"
-          style={{ width: p.size, color: p.color }}
-          initial={{ x: 0, y: 0, scale: 0, rotate: 0, opacity: 1 }}
-          animate={{ x: p.x, y: [0, p.y, p.y + 260], scale: [0, 1, 1], rotate: p.rotate, opacity: [1, 1, 0] }}
-          transition={{ duration: 1.9, ease: 'easeOut', delay: 0.55 + p.delay, times: [0, 0.4, 1] }}
-        >
-          {p.kind === 0 ? <Note /> : p.kind === 1 ? <Sparkle /> : <Note double />}
-        </motion.span>
-      ))}
-    </div>
-  );
-}
-
 export function TicketView({ ticket }: { ticket: Guest }) {
   const reset = useRegistrationStore((s) => s.reset);
   const reduce = useReducedMotion();
@@ -107,7 +68,7 @@ export function TicketView({ ticket }: { ticket: Guest }) {
       </motion.h2>
 
       <div className="ticket-stage">
-        {!reduce && <Confetti />}
+        {!reduce && <Confetti spread={220} delay={0.55} />}
         <div className="ticket-slot" aria-hidden="true" />
         <div className="ticket-clip">
           <motion.article
@@ -121,6 +82,7 @@ export function TicketView({ ticket }: { ticket: Guest }) {
               <span className="ticket__admit">E-ticket · admit one</span>
               <span className="ticket__brand">{EVENT.short}</span>
               <span className="ticket__sub">karaoke day</span>
+              <LogoBadge className="ticket__logo" alt="NEO20" />
             </header>
             <div className="ticket__body">
               <p className="ticket__label">Nama tamu</p>
