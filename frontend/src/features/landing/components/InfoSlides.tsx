@@ -1,25 +1,40 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { motion, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
 import { EVENT, formatEventDate } from '../../../constants/event';
-import { Cassette, DiscoBall, Microphone, Note, Sparkle } from '../../../components/illustrations';
+import { Bowl, Cassette, DiscoBall, Microphone, Note, Sparkle } from '../../../components/illustrations';
+import { useScrollStops } from '../../../lib/smoothScroll';
+
+const COUNT = 4;
+/** Share of each slide-to-slide stretch that is a hold: nothing moves, the slide just sits. */
+const HOLD = 0.22;
+/** The page comes to rest at the middle of every hold. */
+const STOPS = Array.from({ length: COUNT }, (_, i) => i / (COUNT - 1));
 
 interface SlideProps {
   index: number;
-  tone: 'pink' | 'sun' | 'mint';
+  tone: 'pink' | 'orange' | 'sun' | 'mint';
   label: string;
   giant: string;
   heading: string;
   body: ReactNode;
   aside: ReactNode;
   art: ReactNode;
-  /** 0..1 progress of this slide's own stretch of scroll, for parallax. */
-  local: MotionValue<number>;
-  reveal?: MotionValue<string>;
+  p: MotionValue<number>;
   reduce: boolean;
 }
 
-function Slide({ index, tone, label, giant, heading, body, aside, art, local, reveal, reduce }: SlideProps) {
+function Slide({ index, tone, label, giant, heading, body, aside, art, p, reduce }: SlideProps) {
+  const step = 1 / (COUNT - 1);
+  // Slide i opens like a spotlight between the hold of slide i-1 and its own hold.
+  const from = (index - 1) * step + HOLD * step;
+  const to = index * step - HOLD * step;
+  const origin = index % 2 ? '72% 48%' : '28% 52%';
+  const reveal = useTransform(p, index === 0 ? [0, 1] : [from, to], index === 0
+    ? ['circle(150% at 50% 50%)', 'circle(150% at 50% 50%)']
+    : [`circle(0% at ${origin})`, `circle(150% at ${origin})`]);
+  // Parallax runs across the slide's whole visible life.
+  const local = useTransform(p, [(index - 1) * step, (index + 1) * step], [0, 1]);
   const giantX = useTransform(local, [0, 1], ['8%', '-8%']);
   const artY = useTransform(local, [0, 1], [60, -60]);
   const artTurn = useTransform(local, [0, 1], [-10, 10]);
@@ -28,11 +43,11 @@ function Slide({ index, tone, label, giant, heading, body, aside, art, local, re
   return (
     <motion.article
       className={`slide slide--${tone}`}
-      style={reduce || !reveal ? undefined : { clipPath: reveal }}
+      style={reduce || index === 0 ? undefined : { clipPath: reveal }}
       aria-labelledby={`slide-${index}-title`}
     >
       <p className="slide__chapter">
-        <span>0{index + 1} / 03</span>
+        <span>0{index + 1} / 0{COUNT}</span>
         <span>{label}</span>
       </p>
       <motion.p className="slide__giant" aria-hidden="true" style={reduce ? undefined : { x: giantX }}>
@@ -56,7 +71,8 @@ function Slide({ index, tone, label, giant, heading, body, aside, art, local, re
 }
 
 /**
- * Three pinned slides. Each next one opens like a spotlight over the last as you scroll.
+ * Four pinned slides. Each next one opens like a spotlight over the last as you scroll,
+ * then holds still for a beat so it can be read.
  */
 export function InfoSlides() {
   const ref = useRef<HTMLElement>(null);
@@ -65,15 +81,16 @@ export function InfoSlides() {
   // A spring both smooths the reveal and keeps these values on the JS path:
   // the browser-accelerated scroll timeline mis-maps progress inside this pinned section.
   const p = useSpring(scrollYProgress, { stiffness: 170, damping: 30, mass: 0.3 });
-
-  const reveal2 = useTransform(p, [0.2, 0.46], ['circle(0% at 72% 48%)', 'circle(150% at 72% 48%)']);
-  const reveal3 = useTransform(p, [0.6, 0.86], ['circle(0% at 28% 52%)', 'circle(150% at 28% 52%)']);
-  const local1 = useTransform(p, [0, 0.4], [0, 1]);
-  const local2 = useTransform(p, [0.2, 0.75], [0, 1]);
-  const local3 = useTransform(p, [0.6, 1], [0, 1]);
+  useScrollStops(ref, STOPS);
 
   return (
-    <section ref={ref} id="info" className={reduce ? 'slides slides--static' : 'slides'} aria-label="Info acara">
+    <section
+      ref={ref}
+      id="info"
+      className={reduce ? 'slides slides--static' : 'slides'}
+      style={{ '--n': COUNT } as CSSProperties}
+      aria-label="Info acara"
+    >
       <div className="slides__sticky">
         <Slide
           index={0}
@@ -84,11 +101,23 @@ export function InfoSlides() {
           body="Satu ruangan, mic yang direbutin, dan playlist yang nggak ada habisnya. Bukan konser, bukan lomba: cuma kita, lagu favorit, dan suara yang pas-pasan."
           aside={<>Bawa suara terbaikmu,<br /><b>sisanya urusan mic.</b></>}
           art={<Microphone className="slide__mic" />}
-          local={local1}
+          p={p}
           reduce={reduce}
         />
         <Slide
           index={1}
+          tone="orange"
+          label="Makan"
+          giant="MAKAN"
+          heading="Makan siang bareng."
+          body="Nggak cuma nyanyi. Di tengah acara ada jeda makan siang, jadi suara boleh istirahat dan perut ikut senang. Habis itu, rebut mic lagi."
+          aside={<>Perut kenyang,<br /><b>suara makin mantap.</b></>}
+          art={<Bowl className="slide__bowl" />}
+          p={p}
+          reduce={reduce}
+        />
+        <Slide
+          index={2}
           tone="sun"
           label="Kapan"
           giant={`${EVENT.startTime.slice(0, 2)}—${EVENT.endTime.slice(0, 2)}`}
@@ -96,12 +125,11 @@ export function InfoSlides() {
           body={`Pintu dibuka ${EVENT.startTime}, lagu terakhir ${EVENT.endTime} ${EVENT.timezone}. Datang awal biar lagumu masuk antrian paling depan.`}
           aside={<>{formatEventDate()}<br /><b>{EVENT.startTime} – {EVENT.endTime}</b> {EVENT.timezone}</>}
           art={<Cassette className="slide__tape" />}
-          local={local2}
-          reveal={reveal2}
+          p={p}
           reduce={reduce}
         />
         <Slide
-          index={2}
+          index={3}
           tone="mint"
           label="Di mana"
           giant="SARINAH"
@@ -113,8 +141,7 @@ export function InfoSlides() {
             </a>
           }
           art={<div className="slide__disco"><span className="slide__beams" /><DiscoBall /></div>}
-          local={local3}
-          reveal={reveal3}
+          p={p}
           reduce={reduce}
         />
       </div>

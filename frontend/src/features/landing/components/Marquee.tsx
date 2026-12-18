@@ -31,7 +31,7 @@ export function Marquee() {
         <Track words={['SING LOUD', EVENT.short, EVENT_TIME, 'INUL VIZTA', 'SARINAH', 'NO SKIP']} />
       </motion.div>
       <motion.div className="ribbon ribbon--pink" style={reduce ? undefined : { x: xB }}>
-        <Track reverse words={['REBUT MICNYA', 'DUET MAUT', 'NADA TINGGI', 'SUARA HABIS', 'ENCORE']} />
+        <Track reverse words={['REBUT MICNYA', 'MAKAN SIANG', 'DUET MAUT', 'NADA TINGGI', 'PERUT KENYANG', 'ENCORE']} />
       </motion.div>
     </div>
   );

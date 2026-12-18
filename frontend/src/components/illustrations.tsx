@@ -177,3 +177,28 @@ export function CircleText({ text, ...props }: Props & { text: string }) {
     </svg>
   );
 }
+
+/** A steaming bowl with chopsticks: the lunch break. */
+export function Bowl(props: Props) {
+  return (
+    <svg viewBox="0 0 400 380" fill="none" aria-hidden="true" {...props}>
+      <g className="bowl-steam" stroke={INK} strokeWidth="9" strokeLinecap="round">
+        <path d="M140 94c-20-20 20-36 0-62" />
+        <path d="M200 86c-20-20 20-36 0-62" />
+        <path d="M260 94c-20-20 20-36 0-62" />
+      </g>
+      <path transform="translate(12 12)" d="M30 170h340c0 100-64 190-170 190S30 270 30 170z" fill={INK} />
+      <path d="M30 170h340c0 100-64 190-170 190S30 270 30 170z" fill="var(--bowl, #fff4e2)" stroke={INK} strokeWidth="6" strokeLinejoin="round" />
+      <path d="M52 232c70 26 226 26 296 0" stroke="var(--bowl-band, #ff4f9a)" strokeWidth="14" strokeLinecap="round" />
+      <path d="M52 170c8-62 70-92 148-92s140 30 148 92z" fill="var(--bowl-food, #ffd23f)" stroke={INK} strokeWidth="6" strokeLinejoin="round" />
+      <circle cx="148" cy="132" r="22" fill="var(--pink, #ff4f9a)" stroke={INK} strokeWidth="5" />
+      <circle cx="252" cy="124" r="18" fill="var(--mint, #3ef0c8)" stroke={INK} strokeWidth="5" />
+      <circle cx="204" cy="106" r="12" fill="var(--paper, #fff4e2)" stroke={INK} strokeWidth="5" />
+      <path d="M52 170h296" stroke={INK} strokeWidth="6" strokeLinecap="round" />
+      <g stroke={INK} strokeWidth="9" strokeLinecap="round">
+        <path d="M270 14L356 128" />
+        <path d="M298 6L380 112" />
+      </g>
+    </svg>
+  );
+}
