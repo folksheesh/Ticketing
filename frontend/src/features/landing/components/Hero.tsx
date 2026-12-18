@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { Link } from 'react-router';
 import { motion, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
-import { CalendarDays, Clock3, MapPin } from 'lucide-react';
+import { Clock3, MapPin } from 'lucide-react';
 import { EVENT, EVENT_TIME, formatEventDate } from '../../../constants/event';
 import { ROUTES } from '../../../constants/routes';
 import { CircleText, Microphone, Note, Sparkle, Vinyl } from '../../../components/illustrations';
