@@ -518,3 +518,55 @@
   padding: 1.2rem var(--edge) 1.6rem; font-size: 0.85rem; font-weight: 600;
   border-top: 2px solid #fff4e233; opacity: 0.85;
 }
+
+.hero__date { font-family: var(--font-display, inherit); font-size: clamp(1.15rem, 3.2vw, 1.7rem); font-weight: 800; line-height: 1.15; margin: 0 0 1rem; }
+.hero__chip-date { background: var(--sun) !important; font-weight: 800; }
+
+/* ── Dress code ─────────────────────────────────────────── */
+.dress {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center;
+  gap: clamp(1.5rem, 4vw, 4rem); min-height: 100svh; padding: 6rem var(--edge); background: var(--sun);
+  border-block: 3px solid var(--ink); overflow: hidden;
+}
+.dress__kicker { font-family: var(--font-serif); font-style: italic; font-size: 1.4rem; margin: 0 0 0.4rem; }
+.dress__title { font-family: var(--font-display); font-weight: 400; font-size: clamp(4rem, 12vw, 9rem); line-height: 0.95; margin: 0 0 1.2rem; text-transform: uppercase; }
+.dress__mask { display: block; overflow: hidden; }
+.dress__mask > span { display: block; }
+.dress__lead { font-size: clamp(1.05rem, 1.6vw, 1.3rem); font-weight: 600; max-width: 28rem; margin: 0 0 1.6rem; }
+.dress__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; max-width: 32rem; }
+.dress__item {
+  display: flex; align-items: center; gap: 1rem; width: 100%; text-align: left; cursor: pointer;
+  background: var(--paper); color: var(--ink); border: 2.5px solid var(--ink); border-radius: 1.2rem; padding: 0.8rem 1rem;
+  box-shadow: 3px 3px 0 var(--ink); transition: transform 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), background 0.2s;
+}
+.dress__item:hover, .dress__item.is-active { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--ink); background: #fff; }
+.dress__item.is-active { background: var(--pink); color: #fff; }
+.dress__swatch { flex: none; width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 2.5px solid var(--ink); }
+.dress__item-text { display: grid; gap: 0.1rem; }
+.dress__item-text b { font-size: 1.1rem; }
+.dress__item-text span { font-size: 0.9rem; opacity: 0.8; }
+.dress__hint { margin: 1.2rem 0 0; font-size: 0.85rem; font-weight: 600; opacity: 0.7; }
+.dress__stage {
+  position: relative; height: min(78svh, 46rem); border: 3px solid var(--ink); border-radius: 2rem;
+  background: radial-gradient(circle at 50% 38%, #fff4e2 0 30%, var(--mint) 100%); box-shadow: 8px 8px 0 var(--ink); overflow: hidden;
+}
+.dress__canvas { position: absolute; inset: 0; cursor: grab; }
+.dress__canvas:active { cursor: grabbing; }
+.dress__loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-weight: 700; }
+@media (max-width: 860px) {
+  /* Heading and intro, then the model, then the outfit list. */
+  .dress { grid-template-columns: 1fr; min-height: auto; gap: 0; padding: 4.5rem var(--edge) 3.5rem; align-items: start; }
+  .dress__copy { display: contents; }
+  .dress__kicker, .dress__title, .dress__lead { order: 1; }
+  .dress__stage { order: 2; height: min(62svh, 30rem); margin: 0.4rem 0 1.4rem; border-radius: 1.5rem; box-shadow: 5px 5px 0 var(--ink); }
+  .dress__list { order: 3; max-width: none; }
+  .dress__hint { order: 4; }
+  .dress__title { font-size: clamp(3.6rem, 22vw, 6rem); margin-bottom: 0.8rem; }
+  .dress__kicker { font-size: 1.2rem; }
+  .dress__lead { margin-bottom: 1.1rem; font-size: 1.02rem; }
+  .dress__item { padding: 0.65rem 0.85rem; gap: 0.8rem; }
+  .dress__swatch { width: 2rem; height: 2rem; }
+  .dress__item-text b { font-size: 1rem; }
+  .dress__item-text span { font-size: 0.82rem; }
+}
+

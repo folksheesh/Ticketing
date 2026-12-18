@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { LogoBadge } from '../../../components/illustrations';
 
 const COUNT = ['1', '2', '3', 'SING!'];
 const STEP_MS = 340;
@@ -31,14 +30,6 @@ export function Intro({ onDone }: { onDone: () => void }) {
       onClick={() => setLeaving(true)}
       role="presentation"
     >
-      <motion.div
-        className="intro__logo"
-        initial={{ scale: 0, rotate: -90 }}
-        animate={{ scale: 1, rotate: 0 }}
-        transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.05 }}
-      >
-        <LogoBadge alt="NEO20" />
-      </motion.div>
       <div className="intro__count" aria-hidden="true">
         <AnimatePresence mode="popLayout">
           <motion.span

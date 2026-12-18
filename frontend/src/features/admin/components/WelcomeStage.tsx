@@ -21,7 +21,7 @@ export type StageState =
   | { phase: 'already'; guest: Guest }
   | { phase: 'error'; message: string };
 
-export const WELCOME_MS = 4200;
+export const WELCOME_MS = 9000;
 export const NOTICE_MS = 3400;
 
 const ease = [0.16, 1, 0.3, 1] as const;

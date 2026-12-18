@@ -33,6 +33,15 @@
 }
 .scanbox__dot { width: 9px; height: 9px; border-radius: 50%; background: var(--pink); animation: blink 1s steps(2) infinite; }
 
+/* Full-screen scanner (admin): camera fills the screen, no sidebar. */
+.scanbox--screen {
+  height: 100svh; display: flex; flex-direction: column;
+  border: 0; border-radius: 0; box-shadow: none;
+}
+.scanbox--screen .scanbox__view { flex: 1; min-height: 0; }
+.scanbox--screen #qr-reader { position: absolute; inset: 0; height: 100% !important; }
+.scanbox--screen #qr-reader video { height: 100% !important; object-fit: cover; }
+
 /* hide html5-qrcode's own shaded box: we draw our own frame */
 #qr-reader__scan_region > div, #qr-reader [id$='shaded_region'] { display: none !important; }
 

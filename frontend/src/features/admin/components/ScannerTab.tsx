@@ -53,6 +53,7 @@ export function ScannerTab() {
   const openStage = (next: StageState) => {
     clearTimeout(autoClose.current);
     stageOpen.current = true;
+    if (next.phase === 'error') lastRef.current = { text: '', at: 0 };
     pauseCamera();
     setStage(next);
     if (next.phase === 'ready') playFound();
@@ -62,22 +63,34 @@ export function ScannerTab() {
     if (next.phase === 'already' || next.phase === 'error') autoClose.current = setTimeout(closeStage, NOTICE_MS);
   };
 
-  const handleDecoded = (text: string) => {
+  const handleDecoded = async (text: string) => {
     if (stageOpen.current) return;
     const now = Date.now();
     if (text === lastRef.current.text && now - lastRef.current.at < 4000) return;
     lastRef.current = { text, at: now };
-    openStage(toStage(lookup(text)));
+    stageOpen.current = true; // block further decodes while the lookup is in flight
+    await settle(await lookup(text));
   };
 
-  const confirm = () => {
-    if (stage?.phase !== 'ready') return;
-    openStage({ phase: 'welcomed', guest: confirmAttendance(stage.guest) });
+  /** A found ticket is checked in straight away: no confirm step for the admin. */
+  const settle = async (outcome: ScanOutcome) => {
+    if (outcome.status !== 'ready') return openStage(toStage(outcome));
+    try {
+      const result = await confirmAttendance(outcome.guest);
+      if (result.status === 'ready') openStage({ phase: 'welcomed', guest: result.guest });
+      else openStage(toStage(result));
+    } catch {
+      openStage({ phase: 'error', message: 'Kehadiran gagal dicatat. Periksa koneksi lalu scan ulang.' });
+    }
   };
 
-  const undo = (id: string) => {
-    undoCheckIn(id);
+  const undo = async (id: string) => {
     lastRef.current = { text: '', at: 0 };
+    try {
+      await undoCheckIn(id);
+    } catch {
+      // The error banner in the store already explains what failed.
+    }
     closeStage();
   };
 
@@ -117,11 +130,11 @@ export function ScannerTab() {
     ? guests.filter((g) => g.fullName.toLowerCase().includes(q) || g.id.toLowerCase().includes(q)).slice(0, 6)
     : [];
 
-  const submitManual = (e: FormEvent) => {
+  const submitManual = async (e: FormEvent) => {
     e.preventDefault();
     if (!q) return;
-    const exact = matches.length === 1 ? lookupGuest(matches[0].id) : lookup(query);
-    openStage(toStage(exact));
+    const exact = matches.length === 1 ? lookupGuest(matches[0].id) : await lookup(query);
+    await settle(exact);
     if (exact.status !== 'error') setQuery('');
   };
 
@@ -131,15 +144,8 @@ export function ScannerTab() {
   );
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div>
-        <h1 className="font-display text-5xl leading-none">Scanner pintu</h1>
-        <p className="mt-2 text-sm text-ink/60">
-          Arahkan kamera ke QR tiket. Nama tamu muncul di layar, lalu tekan <b>Konfirmasi hadir</b> untuk mencatat kehadirannya.
-        </p>
-      </div>
-
-      <div className="scanbox">
+    <div className="bg-paper">
+      <div className="scanbox scanbox--screen">
         <div className="scanbox__view">
           <div id={READER_ID} className="w-full [&_video]:!w-full [&_video]:object-cover" />
           {running && (
@@ -162,7 +168,8 @@ export function ScannerTab() {
           )}
           {running && <p className="scanbox__live"><span className="scanbox__dot" /> Siap scan</p>}
         </div>
-        <div className="flex justify-center gap-3 border-t-2 border-ink bg-paper p-4">
+        <div className="flex flex-col items-center gap-2 bg-ink p-4 text-paper">
+          <p className="text-sm text-paper/70">Arahkan kamera ke QR tiket. Kehadiran langsung tercatat otomatis.</p>
           {running ? (
             <button className="pill pill--paper" onClick={stop}><XCircle className="h-5 w-5" /> Matikan kamera</button>
           ) : (
@@ -171,6 +178,7 @@ export function ScannerTab() {
         </div>
       </div>
 
+      <div className="mx-auto max-w-2xl space-y-6 p-4 sm:p-6">
       {cameraError && (
         <p className="flex items-start gap-2 rounded-2xl border-2 border-ink bg-sun p-4 text-sm font-semibold">
           <AlertTriangle className="mt-0.5 h-4 w-4 flex-none" /> {cameraError}
@@ -206,7 +214,7 @@ export function ScannerTab() {
                 ) : (
                   <button
                     className="rounded-full border-2 border-ink bg-sun px-3 py-1 text-xs font-bold"
-                    onClick={() => { openStage(toStage(lookupGuest(g.id))); setQuery(''); }}
+                    onClick={() => { void settle(lookupGuest(g.id)); setQuery(''); }}
                   >
                     Pilih
                   </button>
@@ -246,7 +254,8 @@ export function ScannerTab() {
         )}
       </section>
 
-      <WelcomeStage state={stage} onConfirm={confirm} onCancel={closeStage} onUndo={undo} onClose={closeStage} />
+      </div>
+      <WelcomeStage state={stage} onConfirm={closeStage} onCancel={closeStage} onUndo={undo} onClose={closeStage} />
     </div>
   );
 }

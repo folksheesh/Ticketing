@@ -201,3 +201,9 @@
   .ticket__stub { flex-direction: column; align-items: flex-start; }
   .ticket__qr { width: min(62vw, 220px); align-self: center; }
 }
+
+.reg-form__alert {
+  margin: 0; padding: 0.8rem 1rem; border: 2px solid var(--ink); border-radius: 14px;
+  background: var(--pink); color: var(--ink); font-weight: 600; font-size: 0.92rem;
+  box-shadow: 3px 3px 0 var(--ink);
+}

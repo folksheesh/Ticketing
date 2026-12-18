@@ -9,6 +9,7 @@ const LINKS = [
   { label: 'Info', href: '#info' },
   { label: 'Cara', href: '#cara' },
   { label: 'Countdown', href: '#hitung' },
+  { label: 'Dress code', href: '#dresscode' },
   { label: 'Lokasi', href: '#lokasi' },
 ];
 

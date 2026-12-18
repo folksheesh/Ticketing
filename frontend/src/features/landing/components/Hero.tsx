@@ -1,8 +1,8 @@
 import { useRef } from 'react';
 import { Link } from 'react-router';
 import { motion, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
-import { Clock3, MapPin, Utensils } from 'lucide-react';
-import { EVENT, EVENT_TIME } from '../../../constants/event';
+import { CalendarDays, Clock3, MapPin } from 'lucide-react';
+import { EVENT, EVENT_TIME, formatEventDate } from '../../../constants/event';
 import { ROUTES } from '../../../constants/routes';
 import { CircleText, Microphone, Note, Sparkle, Vinyl } from '../../../components/illustrations';
 
@@ -77,11 +77,11 @@ export function Hero({ ready }: { ready: boolean }) {
             animate={show ? { opacity: 1, y: 0 } : undefined}
             transition={{ duration: 0.8, ease, delay: 0.75 }}
           >
-            <p className="hero__tag">Nyanyi seolah nggak ada yang ngerekam, makan siang bareng.</p>
+            <p className="hero__tag">Nyanyi seolah di kamar mandi.</p>
             <ul className="hero__chips">
               <li><Clock3 aria-hidden="true" /> {EVENT_TIME}</li>
               <li><MapPin aria-hidden="true" /> {EVENT.venue.name}, {EVENT.venue.building}</li>
-              <li><Utensils aria-hidden="true" /> Makan siang bareng</li>
+              <li><CalendarDays aria-hidden="true" /> {formatEventDate()}</li>
             </ul>
             <Link to={ROUTES.REGISTER} className="pill hero__cta">
               Ambil tiketmu <span aria-hidden="true">→</span>

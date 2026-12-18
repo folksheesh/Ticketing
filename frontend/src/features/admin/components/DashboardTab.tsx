@@ -4,6 +4,7 @@ import { UserCheck, Users, Clock, ScanQrCode, Info } from 'lucide-react';
 import { useAdminStore } from '../store/useAdminStore';
 import { EVENT, EVENT_TIME } from '../../../constants/event';
 import { ROUTES } from '../../../constants/routes';
+import { isOnline } from '../../../lib/supabase';
 
 function Stat({ label, value, sub, icon: Icon, tone }: { label: string; value: number | string; sub?: string; icon: ElementType; tone: string }) {
   return (
@@ -59,11 +60,16 @@ export function DashboardTab() {
 
       <div className="flex gap-3 rounded-2xl border-2 border-dashed border-ink/40 bg-white/60 p-4 text-sm text-ink/75">
         <Info className="mt-0.5 h-5 w-5 flex-none" />
-        <p>
-          Situs ini belum punya server, jadi data di sini hanya dari <b>perangkat ini</b>: tamu yang mendaftar di sini
-          dan tamu yang di-scan di sini. QR tiket membawa nama tamu, jadi scan di pintu tetap jalan walau tamu daftar dari HP-nya sendiri.
-          Pakai satu HP yang sama untuk scan sepanjang acara.
-        </p>
+        {isOnline ? (
+          <p>
+            Data tersimpan online dan langsung terbagi ke semua admin yang sedang masuk. Kalau satu pintu men-scan
+            atau check-in seseorang, layar admin lain ikut berubah dan QR yang sama akan ditolak sebagai <b>sudah dipakai</b>.
+          </p>
+        ) : (
+          <p>
+            Mode lokal: data hanya dari <b>perangkat ini</b>. Pakai satu HP yang sama untuk scan sepanjang acara.
+          </p>
+        )}
       </div>
 
       <section className="overflow-hidden rounded-3xl border-2 border-ink bg-white">

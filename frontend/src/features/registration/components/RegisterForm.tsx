@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { useRegistrationStore } from '../store/useRegistrationStore';
 import { useAdminStore } from '../../admin/store/useAdminStore';
 import { generateTicketId } from '../../../lib/ticket';
+import { friendlyError, fromRow, supabase, type GuestRow } from '../../../lib/supabase';
 import type { Guest } from '../../../types/guest';
 
 const schema = z.object({
@@ -55,23 +56,49 @@ export function RegisterForm() {
   const setTicket = useRegistrationStore((s) => s.setTicket);
   const upsertGuest = useAdminStore((s) => s.upsertGuest);
   const [printing, setPrinting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
-  const { register, handleSubmit, formState: { errors } } = useForm<FormIn, unknown, FormOut>({
+  const { register, handleSubmit, setError, formState: { errors } } = useForm<FormIn, unknown, FormOut>({
     resolver: zodResolver(schema),
     defaultValues: { fullName: '', phone: '', email: '' },
   });
 
   const onSubmit = async (data: FormOut) => {
     setPrinting(true);
+    setSubmitError('');
+    const fullName = data.fullName.replace(/\s+/g, ' ');
+    // A short beat so the "printing" state is felt, not flashed.
+    const beat = new Promise((r) => setTimeout(r, 900));
+
+    if (supabase) {
+      const [{ data: row, error }] = await Promise.all([
+        supabase.rpc('register_guest', { p_full_name: fullName, p_phone: data.phone, p_email: data.email || null }),
+        beat,
+      ]);
+      if (error || !row) {
+        setPrinting(false);
+        const msg = error?.message ?? '';
+        if (msg.includes('phone_taken')) {
+          setError('phone', { message: 'Nomor ini sudah dipakai daftar dengan nama lain. Pakai nama yang sama seperti saat daftar, atau hubungi panitia.' });
+        } else if (msg.includes('registration_closed')) {
+          setSubmitError('Pendaftaran sudah ditutup. Hubungi panitia kalau kamu seharusnya ikut.');
+        } else {
+          setSubmitError(friendlyError(error));
+        }
+        return;
+      }
+      setTicket(fromRow(row as GuestRow));
+      return;
+    }
+
     const guest: Guest = {
       id: generateTicketId(),
-      fullName: data.fullName.replace(/\s+/g, ' '),
+      fullName,
       phone: data.phone,
       email: data.email || undefined,
       registeredAt: new Date().toISOString(),
     };
-    // A short beat so the "printing" state is felt, not flashed.
-    await new Promise((r) => setTimeout(r, 900));
+    await beat;
     upsertGuest(guest);
     setTicket(guest);
   };
@@ -155,7 +182,8 @@ export function RegisterForm() {
             <>Ambil tiket <span aria-hidden="true">→</span></>
           )}
         </button>
-        <p className="reg-form__fine">Data cuma dipakai buat daftar tamu acara ini.</p>
+        {submitError && <p className="reg-form__alert" role="alert">{submitError}</p>}
+        <p className="reg-form__fine">Data cuma dipakai buat daftar tamu acara ini. Sudah pernah daftar? Isi nama dan nomor yang sama untuk ambil tiketmu lagi.</p>
       </motion.div>
     </form>
   );

@@ -9,6 +9,7 @@ import { Marquee } from './components/Marquee';
 import { InfoSlides } from './components/InfoSlides';
 import { HowItWorks } from './components/HowItWorks';
 import { Countdown } from './components/Countdown';
+import { DressCode } from './components/DressCode';
 import { LocationSection } from './components/LocationSection';
 import { Closing } from './components/Closing';
 import '../../styles/landing.css';
@@ -46,6 +47,7 @@ export function LandingPage() {
         <InfoSlides />
         <HowItWorks />
         <Countdown />
+        <DressCode />
         <LocationSection />
         <Closing />
       </main>
