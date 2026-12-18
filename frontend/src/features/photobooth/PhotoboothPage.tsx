@@ -42,6 +42,10 @@ export function PhotoboothPage() {
   const [flash, setFlash] = useState(0);
   const [thumbs, setThumbs] = useState<string[]>([]);
   const [frozen, setFrozen] = useState<string | null>(null);
+  const [fly, setFly] = useState<{ x: number; y: number; scale: number; rotate: number } | null>(null);
+  const [flyGo, setFlyGo] = useState(false);
+  const camRef = useRef<HTMLDivElement>(null);
+  const arenaRef = useRef<HTMLDivElement>(null);
   const [shots, setShots] = useState<HTMLCanvasElement[]>([]);
   const [result, setResult] = useState<{ url: string; blob: Blob } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -112,6 +116,8 @@ export function PhotoboothPage() {
   const cancel = () => {
     runRef.current++;
     setFrozen(null);
+    setFly(null);
+    setFlyGo(false);
     setCount(0);
     setThumbs([]);
     setPhase('live');
@@ -131,6 +137,25 @@ export function PhotoboothPage() {
     }
   };
 
+  /** Where the frozen photo should land: the centre, size and tilt of an empty slot. */
+  const flightTo = (i: number) => {
+    const cam = camRef.current?.getBoundingClientRect();
+    const stage = screenRef.current?.getBoundingClientRect();
+    const data = preview?.data;
+    const sl = data?.slots[i];
+    if (!cam || !stage || !data || !sl) return null;
+    const k = stage.width / data.W;
+    const [a, b, c, d, e, f] = sl.m;
+    const cx = e + (a * sl.w) / 2 + (c * sl.h) / 2;
+    const cy = f + (b * sl.w) / 2 + (d * sl.h) / 2;
+    return {
+      x: stage.left + cx * k - (cam.left + cam.width / 2),
+      y: stage.top + cy * k - (cam.top + cam.height / 2),
+      scale: Math.max((sl.w * Math.hypot(a, b) * k) / cam.width, (sl.h * Math.hypot(c, d) * k) / cam.height),
+      rotate: (Math.atan2(b, a) * 180) / Math.PI,
+    };
+  };
+
   const start = async () => {
     const video = videoRef.current;
     if (!video || !video.videoWidth) return;
@@ -139,6 +164,8 @@ export function PhotoboothPage() {
     setThumbs([]);
     setShots([]);
     setPhase('shooting');
+    arenaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    await sleep(350);
     for (let i = 0; i < layout.shots; i++) {
       setShotNo(i + 1);
       for (let n = COUNTDOWN; n > 0; n--) {
@@ -149,13 +176,23 @@ export function PhotoboothPage() {
       setCount(0);
       const frame = grabFrame(video, facing === 'user');
       got.push(frame);
-      const url = frame.toDataURL('image/jpeg', 0.8);
-      setThumbs((t) => [...t, url]);
+      const url = frame.toDataURL('image/jpeg', 0.85);
+      const target = flightTo(i); // measured while the camera is still full size
+      navigator.vibrate?.(25);
+      setFly(target);
       setFrozen(url);
       setFlash((x) => x + 1);
-      await sleep(750);
+      await sleep(550); // the shot hangs on screen for a moment
       if (runRef.current !== id) return;
+      setFlyGo(true); // …then shrinks into its empty slot
+      await sleep(620);
+      if (runRef.current !== id) return;
+      setThumbs((t) => [...t, url]);
       setFrozen(null);
+      setFly(null);
+      setFlyGo(false);
+      await sleep(260);
+      if (runRef.current !== id) return;
     }
     setShots(got);
     await build(got, tpl, layout);
@@ -208,119 +245,127 @@ export function PhotoboothPage() {
       </h1>
       <p className="booth__lead">Pilih bingkai, pose, dan biarkan kamera jepret otomatis. Hasilnya langsung bisa kamu download.</p>
 
+      <p className="booth__status" role="status" aria-live="polite">
+        {phase === 'off' && 'Pilih bingkai dan tema, lalu nyalain kamera.'}
+        {phase === 'live' && `Kamera siap. Tekan Mulai, kamera jepret otomatis ${layout.shots} kali.`}
+        {phase === 'shooting' && (count > 0 ? `Foto ${shotNo} dari ${layout.shots} · siap-siap, ${count}…` : frozen ? `Foto ${shotNo} masuk ke bingkai ✓` : 'Cheese!')}
+        {phase === 'result' && 'Fotomu udah jadi! Download atau ganti bingkai.'}
+      </p>
+
       <section className="booth__machine" aria-label="Photobooth">
-        {/* Big camera: appears when the shoot starts. The <video> stays mounted so the stream survives. */}
-        <div className={`booth__cam${phase === 'shooting' ? ' is-on' : ''}`} aria-hidden={phase !== 'shooting'}>
-          <video
-            ref={(el) => {
-              videoRef.current = el;
-              const st = streamRef.current;
-              if (el && st && el.srcObject !== st) { el.srcObject = st; void el.play().catch(() => undefined); }
-            }}
-            className="booth__camvideo"
-            playsInline
-            muted
-            autoPlay
-            style={{ transform: facing === 'user' ? 'scaleX(-1)' : undefined }}
-          />
-          <AnimatePresence>
+        <div ref={arenaRef} className="booth__arena">
+          {/* The real frame: empty slots before the shoot, filling one by one during it. */}
+          <div
+            ref={screenRef}
+            className="booth__screen"
+            data-phase={phase}
+            data-layout={layout.id}
+            style={preview && phase !== 'result' ? { ['--ar' as string]: `${preview.data.W} / ${preview.data.H}` } : undefined}
+          >
+            {phase !== 'result' && preview && (() => {
+              const { slots, W, H } = preview.data;
+              const cur = Math.max(0, shotNo - 1);
+              const place = (i: number) => {
+                const sl = slots[i];
+                if (!sl) return undefined;
+                const [a, b, c, d, e, f] = sl.m;
+                return {
+                  position: 'absolute' as const, left: 0, top: 0, width: sl.w, height: sl.h, transformOrigin: '0 0',
+                  transform: `matrix(${a},${b},${c},${d},${e},${f})`,
+                };
+              };
+              return (
+                <div className="booth__space" style={{ width: W, height: H, transform: `scale(${scale || 0.0001})` }}>
+                  {slots.map((_, i) => (
+                    <div key={`s${i}`} className={`booth__slot${phase === 'shooting' && i === cur && !thumbs[i] ? ' is-cur' : ''}`} style={place(i)}>
+                      {thumbs[i] ? <img src={thumbs[i]} alt="" /> : <span>{i + 1}</span>}
+                    </div>
+                  ))}
+                  <img className="booth__frameimg" src={preview.url} alt="" draggable={false} />
+                </div>
+              );
+            })()}
+
+            {phase === 'off' && (
+              <div className="booth__idle booth__idle--float">
+                <p>{error || 'Kameranya belum nyala.'}</p>
+                <button className="pill pill--pink" onClick={() => void startCamera(facing)}>
+                  <Camera size={18} /> Nyalain kamera
+                </button>
+              </div>
+            )}
+
+            {phase === 'result' && result && (
+              <motion.img
+                key={result.url}
+                src={result.url}
+                alt="Hasil foto photobooth NEO20"
+                className="booth__strip"
+                initial={{ y: -30, opacity: 0, rotate: -2 }}
+                animate={{ y: 0, opacity: 1, rotate: 0 }}
+                transition={{ type: 'spring', stiffness: 120, damping: 14 }}
+              />
+            )}
+            {busy && phase === 'result' && <div className="booth__busy">Nyusun ulang…</div>}
+          </div>
+
+          {/* Camera laid over the frame (not fullscreen). Its <video> stays mounted so the stream survives. */}
+          <div className="booth__camwrap">
+            <div ref={camRef} className={`booth__cam${phase === 'shooting' && !frozen ? ' is-on' : ''}`}>
+              <video
+                ref={(el) => {
+                  videoRef.current = el;
+                  const st = streamRef.current;
+                  if (el && st && el.srcObject !== st) { el.srcObject = st; void el.play().catch(() => undefined); }
+                }}
+                className="booth__camvideo"
+                playsInline
+                muted
+                autoPlay
+                style={{ transform: facing === 'user' ? 'scaleX(-1)' : undefined }}
+              />
+              {phase === 'shooting' && (
+                <>
+                  <div className="booth__badge">Foto {shotNo}/{layout.shots}</div>
+                  <AnimatePresence mode="popLayout">
+                    {count > 0 && (
+                      <motion.span
+                        key={`${shotNo}-${count}`}
+                        className="booth__count"
+                        initial={{ scale: 2.2, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        exit={{ scale: 0.4, opacity: 0 }}
+                        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                      >
+                        {count}
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                  {count === 0 && !frozen && <span className="booth__say">Cheese!</span>}
+                </>
+              )}
+            </div>
             {frozen && (
               <motion.img
                 key={frozen}
                 src={frozen}
                 alt=""
                 className="booth__frozen"
-                initial={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.25, y: 260 }}
-                transition={{ duration: 0.45, ease: [0.5, 0, 0.75, 0] }}
+                initial={{ x: 0, y: 0, scale: 1, rotate: 0, opacity: 1 }}
+                animate={flyGo && fly ? { x: fly.x, y: fly.y, scale: fly.scale, rotate: fly.rotate, opacity: 1 } : { x: 0, y: 0, scale: 1, rotate: 0, opacity: 1 }}
+                transition={flyGo ? { duration: 0.6, ease: [0.5, 0, 0.2, 1] } : { duration: 0 }}
               />
             )}
-          </AnimatePresence>
-          {phase === 'shooting' && (
-            <>
-              <div className="booth__badge">Foto {shotNo}/{layout.shots}</div>
-              <AnimatePresence mode="popLayout">
-                {count > 0 && (
-                  <motion.span
-                    key={`${shotNo}-${count}`}
-                    className="booth__count"
-                    initial={{ scale: 2.2, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    exit={{ scale: 0.4, opacity: 0 }}
-                    transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                  >
-                    {count}
-                  </motion.span>
-                )}
-              </AnimatePresence>
-              {count === 0 && !frozen && <span className="booth__say">Cheese!</span>}
-              <button className="booth__cancel" onClick={cancel} aria-label="Batalkan"><X size={18} /></button>
-              <AnimatePresence>
-                {flash > 0 && (
-                  <motion.i key={flash} className="booth__flash" initial={{ opacity: 0.95 }} animate={{ opacity: 0 }} transition={{ duration: 0.5 }} />
-                )}
-              </AnimatePresence>
-            </>
-          )}
-        </div>
-
-        {/* The real frame: empty slots before the shoot, filling up one by one during it. */}
-        <div
-          ref={screenRef}
-          className={`booth__screen${phase === 'shooting' ? ' is-mini' : ''}`}
-          data-phase={phase}
-          data-layout={layout.id}
-          style={preview && phase !== 'result' ? { ['--ar' as string]: `${preview.data.W} / ${preview.data.H}` } : undefined}
-        >
-          {phase !== 'result' && preview && (() => {
-            const { slots, W, H } = preview.data;
-            const cur = Math.max(0, shotNo - 1);
-            const place = (i: number) => {
-              const sl = slots[i];
-              if (!sl) return undefined;
-              const [a, b, c, d, e, f] = sl.m;
-              return {
-                position: 'absolute' as const, left: 0, top: 0, width: sl.w, height: sl.h, transformOrigin: '0 0',
-                transform: `matrix(${a},${b},${c},${d},${e},${f})`,
-              };
-            };
-            return (
-              <div className="booth__space" style={{ width: W, height: H, transform: `scale(${scale || 0.0001})` }}>
-                {slots.map((_, i) => (
-                  <div key={`s${i}`} className={`booth__slot${phase === 'shooting' && i === cur && !thumbs[i] ? ' is-cur' : ''}`} style={place(i)}>
-                    {thumbs[i] ? <img src={thumbs[i]} alt="" /> : <span>{i + 1}</span>}
-                  </div>
-                ))}
-                <img className="booth__frameimg" src={preview.url} alt="" draggable={false} />
-              </div>
-            );
-          })()}
-
-          {phase === 'off' && (
-            <div className="booth__idle booth__idle--float">
-              <p>{error || 'Pilih bingkai dulu, terus nyalain kameranya.'}</p>
-              <button className="pill pill--pink" onClick={() => void startCamera(facing)}>
-                <Camera size={18} /> Nyalain kamera
-              </button>
-            </div>
-          )}
-
-          {phase === 'result' && result && (
-            <motion.img
-              key={result.url}
-              src={result.url}
-              alt="Hasil foto photobooth NEO20"
-              className="booth__strip"
-              initial={{ y: -30, opacity: 0, rotate: -2 }}
-              animate={{ y: 0, opacity: 1, rotate: 0 }}
-              transition={{ type: 'spring', stiffness: 120, damping: 14 }}
-            />
-          )}
-          {busy && phase === 'result' && <div className="booth__busy">Nyusun ulang…</div>}
+            <AnimatePresence>
+              {flash > 0 && phase === 'shooting' && (
+                <motion.i key={flash} className="booth__flash" initial={{ opacity: 0.9 }} animate={{ opacity: 0 }} transition={{ duration: 0.5 }} />
+              )}
+            </AnimatePresence>
+          </div>
         </div>
       </section>
 
-      <section className="booth__panel" aria-label="Pengaturan">
+      <section className={`booth__panel${phase === 'shooting' ? ' is-hidden' : ''}`} aria-label="Pengaturan">
         <fieldset disabled={locked}>
           <legend>1 · Bingkai</legend>
           <div className="booth__layouts" role="radiogroup" aria-label="Bingkai">
@@ -355,6 +400,9 @@ export function PhotoboothPage() {
             </button>
             <button className="pill pill--paper" onClick={flip} aria-label="Ganti kamera"><SwitchCamera size={18} /></button>
           </>
+        )}
+        {phase === 'shooting' && (
+          <button className="pill pill--paper booth__go" onClick={cancel}><X size={18} /> Batalkan</button>
         )}
         {phase === 'result' && (
           <>

@@ -144,12 +144,24 @@
 .booth__idle--float { inset: auto 0.8rem 0.8rem; margin-inline: auto; width: max-content; max-width: calc(100% - 1.6rem); padding: 0.8rem 1rem; border-radius: 1.2rem; gap: 0.6rem; background: rgb(23 15 46 / 0.9); border: 2px solid var(--paper); z-index: 5; font-size: 0.85rem; }
 .booth__idle--float p { max-width: 18rem; }
 
-/* ── big camera while shooting, frame shrinks to a progress preview ───── */
-.booth__cam { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
-.booth__cam.is-on { position: relative; width: min(calc(100vw - 2.4rem), 36rem); height: auto; aspect-ratio: 4 / 3; opacity: 1; pointer-events: auto; overflow: hidden; border-radius: 1.1rem; background: var(--ink); margin: 0 auto 0.8rem; border: 3px solid var(--ink); }
+/* ── camera laid over the frame while shooting ───────────────────────── */
+.booth__machine { width: min(100%, 38rem); }
+.booth__arena { position: relative; display: grid; place-items: center; }
+.booth__camwrap { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 6; }
+.booth__cam {
+  position: relative; width: min(100%, 34rem); aspect-ratio: 4 / 3; overflow: hidden; border-radius: 1.2rem; background: var(--ink);
+  border: 4px solid var(--paper); box-shadow: 0 0 0 3px var(--ink), 0 18px 44px rgb(0 0 0 / 0.55);
+  opacity: 0; scale: 0.82; transition: opacity 0.28s ease, scale 0.38s cubic-bezier(0.16, 1, 0.3, 1); visibility: hidden;
+}
+.booth__cam.is-on { opacity: 1; scale: 1; visibility: visible; }
 .booth__camvideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.booth__frozen { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 2; }
-.booth__screen.is-mini:not([data-phase='result']) { width: min(calc(100vw - 3.6rem), 32rem, calc(36dvh * (var(--ar, 0.75)))); }
+.booth__frozen { position: absolute; width: min(100%, 34rem); aspect-ratio: 4 / 3; object-fit: cover; border-radius: 1.2rem; border: 4px solid var(--paper); box-shadow: 0 0 0 3px var(--ink), 0 12px 30px rgb(0 0 0 / 0.5); z-index: 2; }
+.booth__flash { position: absolute; inset: 0; background: #fff; z-index: 3; }
+.booth__camwrap .booth__badge { z-index: 2; }
+.booth__screen:not([data-phase='result']) { width: min(calc(100vw - 3.6rem), 32rem, calc(66dvh * (var(--ar, 0.75)))); }
 .booth__slot.is-cur span { color: var(--tpl-accent, var(--pink)); animation: booth-blink 1s steps(2) infinite; }
 .booth__slot.is-cur { box-shadow: inset 0 0 0 10px var(--tpl-accent, var(--pink)); }
-.booth__machine:has(.booth__cam.is-on) { width: min(100%, 38rem); }
+.booth__panel.is-hidden { display: none; }
+.booth__status { min-height: 1.4rem; text-align: center; font-weight: 700; font-size: 0.92rem; max-width: 30rem; }
+.booth__go { min-height: 3rem; }
+@media (max-width: 520px) { .booth__cam { border-width: 3px; } .booth__machine { padding: 0.6rem; } }
