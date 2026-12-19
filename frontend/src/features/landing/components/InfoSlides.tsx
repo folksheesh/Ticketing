@@ -121,7 +121,7 @@ export function InfoSlides() {
           tone="sun"
           label="Kapan"
           giant={`${EVENT.startTime.slice(0, 2)}—${EVENT.endTime.slice(0, 2)}`}
-          heading="Enam jam penuh."
+          heading="Lima jam penuh."
           body={`Registrasi mulai ${EVENT.startTime}, lagu terakhir ${EVENT.endTime} ${EVENT.timezone}. Dateng lebih awal biar lagumu kebagian antrean depan.`}
           aside={<>{formatEventDate()}<br /><b>{EVENT.startTime} – {EVENT.endTime}</b> {EVENT.timezone}</>}
           art={<Cassette className="slide__tape" />}
