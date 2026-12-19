@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
-import { LayoutDashboard, Users, ScanQrCode, Menu, X, ExternalLink } from 'lucide-react';
+import { LayoutDashboard, Users, ScanQrCode, Send, Menu, X, ExternalLink } from 'lucide-react';
 import { ROUTES } from '../../../constants/routes';
 import { EVENT } from '../../../constants/event';
 import { cn } from '../../../lib/cn';
@@ -11,6 +11,7 @@ import { useAdminStore } from '../store/useAdminStore';
 const navItems = [
   { icon: LayoutDashboard, label: 'Dashboard', to: ROUTES.ADMIN, end: true },
   { icon: Users, label: 'Daftar Tamu', to: ROUTES.ADMIN_GUESTS, end: false },
+  { icon: Send, label: 'Link Undangan', to: ROUTES.ADMIN_INVITE, end: false },
   { icon: ScanQrCode, label: 'Scanner Pintu', to: ROUTES.ADMIN_SCANNER, end: false },
 ];
 

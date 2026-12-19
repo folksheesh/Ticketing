@@ -5,4 +5,5 @@ export const ROUTES = {
   ADMIN: '/admin',
   ADMIN_GUESTS: '/admin/guests',
   ADMIN_SCANNER: '/admin/scanner',
+  ADMIN_INVITE: '/admin/invite',
 } as const;

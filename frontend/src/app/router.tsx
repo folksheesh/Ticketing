@@ -34,6 +34,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, lazy: async () => ({ Component: (await admin()).DashboardTab }) },
       { path: ROUTES.ADMIN_GUESTS, lazy: async () => ({ Component: (await admin()).GuestListTab }) },
+      { path: ROUTES.ADMIN_INVITE, lazy: async () => ({ Component: (await admin()).InviteTab }) },
       { path: ROUTES.ADMIN_SCANNER, lazy: async () => ({ Component: (await admin()).ScannerTab }) },
     ],
   },

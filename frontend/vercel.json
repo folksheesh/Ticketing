@@ -5,6 +5,10 @@
   "installCommand": "npm install",
   "rewrites": [
     {
+      "source": "/undangan",
+      "destination": "/api/invite"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
