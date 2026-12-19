@@ -35,6 +35,8 @@ interface AdminState {
   checkIn: (id: string) => Promise<void>;
   undoCheckIn: (id: string) => Promise<void>;
   removeGuest: (id: string) => Promise<void>;
+  /** Deletes every registration (and check-in). Cannot be undone. */
+  resetAll: () => Promise<void>;
 }
 
 const COLUMNS = 'id, full_name, phone, email, registered_at, checked_in_at';
@@ -203,6 +205,14 @@ export const useAdminStore = create<AdminState>()(
             if (error) fail(error);
           }
           drop(id);
+        },
+
+        resetAll: async () => {
+          if (supabase) {
+            const { error } = await supabase.from('guests').delete().neq('id', '');
+            if (error) fail(error);
+          }
+          set({ guests: [] });
         },
       };
     },

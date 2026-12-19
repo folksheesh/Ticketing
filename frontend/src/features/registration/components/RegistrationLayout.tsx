@@ -1,9 +1,11 @@
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Link } from 'react-router';
 import { ArrowLeft, Clock3, MapPin, CalendarDays } from 'lucide-react';
 import { EVENT, EVENT_TIME, formatEventDate } from '../../../constants/event';
 import { ROUTES } from '../../../constants/routes';
 import { CircleText, LogoBadge, Note, Sparkle, Vinyl } from '../../../components/illustrations';
+import { supabase } from '../../../lib/supabase';
 import { useRegistrationStore } from '../store/useRegistrationStore';
 import { RegisterForm } from './RegisterForm';
 import { TicketView } from './TicketView';
@@ -12,6 +14,29 @@ const ease = [0.16, 1, 0.3, 1] as const;
 
 export function RegistrationLayout() {
   const ticket = useRegistrationStore((s) => s.ticket);
+  const resetTicket = useRegistrationStore((s) => s.reset);
+  const [wasReset, setWasReset] = useState(false);
+
+  // If the organisers reset the guest list, the ticket saved on this phone is no longer valid:
+  // clear it so the form comes back. Only a clear "no such ticket" answer clears it; errors keep it.
+  const ticketId = ticket?.id;
+  useEffect(() => {
+    if (!supabase || !ticketId) return;
+    const db = supabase;
+    let live = true;
+    const check = async () => {
+      const { data, error } = await db.rpc('ticket_exists', { p_id: ticketId });
+      if (live && !error && data === false) {
+        sessionStorage.removeItem(`neo20-gift-seen-${ticketId}`);
+        resetTicket();
+        setWasReset(true);
+      }
+    };
+    void check();
+    const onVisible = () => { if (document.visibilityState === 'visible') void check(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { live = false; document.removeEventListener('visibilitychange', onVisible); };
+  }, [ticketId, resetTicket]);
 
   return (
     <div className="reg">
@@ -56,6 +81,11 @@ export function RegistrationLayout() {
       </aside>
 
       <main className="reg__main">
+        {wasReset && !ticket && (
+          <p role="status" className="reg-form__alert" style={{ marginBottom: '1rem' }}>
+            Pendaftaran sebelumnya sudah di-reset oleh panitia. Daftar ulang di bawah ya.
+          </p>
+        )}
         <AnimatePresence mode="wait">
           {ticket ? (
             <motion.div
