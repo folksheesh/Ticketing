@@ -18,7 +18,7 @@ export const EVENT = {
     name: 'Inul Vista',
     building: 'Menara Cakrawala Lt.4 (Djakarta Theater)',
     /** Short form for chips, the photobooth footer and other tight spots. */
-    area: 'Djakarta Theater',
+    area: 'Lt.4 Djakarta Theater',
     address: 'Menara Cakrawala Lt.4 (Djakarta Theater), Jl. M.H. Thamrin No.9, Jakarta Pusat',
     mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Inul+Vista+Menara+Cakrawala+Djakarta+Theater+Jakarta',
   },
@@ -32,8 +32,8 @@ export const EVENT = {
 
 /** Run of show, shown on the landing page. Times are 24h, WIB. */
 export const ITINERARY: { from: string; to: string; title: string; note?: string; kind: 'start' | 'eat' | 'talk' | 'main' | 'sing' }[] = [
-  { from: '11.30', to: '12.00', title: 'Registrasi', note: 'Tunjukkan QR tiketmu, jangan lupa bawa kadonya.', kind: 'start' },
-  { from: '12.00', to: '13.00', title: 'Makan Siang', kind: 'eat' },
+  { from: '12.00', to: '12.30', title: 'Registrasi', note: 'Tunjukkan QR tiketmu, jangan lupa bawa kadonya.', kind: 'start' },
+  { from: '12.30', to: '13.00', title: 'Makan Siang', kind: 'eat' },
   { from: '13.00', to: '13.15', title: 'Opening', kind: 'talk' },
   { from: '13.15', to: '13.45', title: 'Ice Breaking', kind: 'talk' },
   { from: '13.45', to: '15.30', title: 'Acara Utama', note: 'Sharing Session, Tuker Kado, Energizing', kind: 'main' },
