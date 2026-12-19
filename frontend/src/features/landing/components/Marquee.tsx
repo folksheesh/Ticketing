@@ -28,7 +28,7 @@ export function Marquee() {
   return (
     <div ref={ref} className="ribbons" aria-hidden="true">
       <motion.div className="ribbon ribbon--sun" style={reduce ? undefined : { x: xA }}>
-        <Track words={['SING LOUD', EVENT.short, EVENT_TIME, 'INUL VIZTA', 'SARINAH', 'NO SKIP']} />
+        <Track words={['SING LOUD', EVENT.short, EVENT_TIME, 'INUL VISTA', 'DJAKARTA THEATER', 'NO SKIP']} />
       </motion.div>
       <motion.div className="ribbon ribbon--pink" style={reduce ? undefined : { x: xB }}>
         <Track reverse words={['REBUT MICNYA', 'MAKAN SIANG', 'DUET MAUT', 'NADA TINGGI', 'PERUT KENYANG', 'ENCORE']} />

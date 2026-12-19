@@ -56,7 +56,7 @@ function MapBlock({ p, from, to, delay = 0, x, y, w, h, fill }: {
   );
 }
 
-/** The pin drops onto Sarinah (scroll-driven), then keeps hopping on its own. */
+/** The pin drops onto Djakarta Theater (scroll-driven), then keeps hopping on its own. */
 function Pin({ p }: { p?: MotionValue<number> }) {
   const y = useTransform(p ?? ZERO, [0.3, 0.42], [-260, 0]);
   const o = useTransform(p ?? ZERO, [0.3, 0.34], [0, 1]);
@@ -79,7 +79,7 @@ function MapArt({ p }: { p?: MotionValue<number> }) {
   const label = useTransform(p ?? ZERO, [0.24, 0.32], [0, 1]);
 
   return (
-    <svg viewBox="0 0 480 480" className="map-art" role="img" aria-label="Peta ilustrasi: Sarinah di Jalan M.H. Thamrin">
+    <svg viewBox="0 0 480 480" className="map-art" role="img" aria-label="Peta ilustrasi: Djakarta Theater di Jalan M.H. Thamrin">
       <rect width="480" height="480" fill="var(--paper)" />
       {blocks.map(([x, y, w, h], i) => (
         <MapBlock key={i} p={p} from={i * 0.03} to={0.12 + i * 0.03} delay={0.1 + i * 0.06}
@@ -94,9 +94,9 @@ function MapArt({ p }: { p?: MotionValue<number> }) {
       <MapPath p={p} from={0.12} to={0.28} delay={0.35} d="M-10 228 H 490" stroke="#fff" strokeWidth="34" />
       <text x="252" y="420" fontFamily="Anton, Impact, sans-serif" fontSize="22" fill="var(--ink)" transform="rotate(-90 252 420)">JL. M.H. THAMRIN</text>
       {p ? (
-        <motion.text x="375" y="160" textAnchor="middle" fontFamily="Anton, Impact, sans-serif" fontSize="30" fill="var(--ink)" style={{ opacity: label }}>SARINAH</motion.text>
+        <motion.text x="375" y="160" textAnchor="middle" fontFamily="Anton, Impact, sans-serif" fontSize="21" fill="var(--ink)" style={{ opacity: label }}>DJAKARTA THEATER</motion.text>
       ) : (
-        <text x="375" y="160" textAnchor="middle" fontFamily="Anton, Impact, sans-serif" fontSize="30" fill="var(--ink)">SARINAH</text>
+        <text x="375" y="160" textAnchor="middle" fontFamily="Anton, Impact, sans-serif" fontSize="21" fill="var(--ink)">DJAKARTA THEATER</text>
       )}
       <Pin p={p} />
     </svg>
@@ -158,7 +158,8 @@ export function LocationSection() {
   };
 
   const rows: [string, string][] = [
-    ['Tempat', `${EVENT.venue.name}`],
+    ['Tempat', EVENT.venue.name],
+    ['Lantai', EVENT.venue.building],
     ['Alamat', EVENT.venue.address],
     ['Tanggal', formatEventDate()],
     ['Jam', EVENT_TIME],
@@ -182,7 +183,7 @@ export function LocationSection() {
             viewport={{ once: true, amount: 0.5 }}
             transition={{ duration: 0.9, ease }}
           >
-            Ketemu di <em>Sarinah.</em>
+            Ketemu di <em>Djakarta Theater.</em>
           </motion.h2>
 
           <dl className="location__list">

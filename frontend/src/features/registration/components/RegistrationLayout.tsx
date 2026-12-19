@@ -50,7 +50,7 @@ export function RegistrationLayout() {
           <ul className="reg__facts">
             <li><Clock3 aria-hidden="true" /> {EVENT_TIME}</li>
             <li><CalendarDays aria-hidden="true" /> {formatEventDate()}</li>
-            <li><MapPin aria-hidden="true" /> {EVENT.venue.name}, {EVENT.venue.building}</li>
+            <li><MapPin aria-hidden="true" /> {EVENT.venue.name}, {EVENT.venue.area}</li>
           </ul>
         </div>
       </aside>

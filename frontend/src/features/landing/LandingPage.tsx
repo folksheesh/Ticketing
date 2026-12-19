@@ -7,6 +7,7 @@ import { SiteHeader } from './components/SiteHeader';
 import { Hero } from './components/Hero';
 import { Marquee } from './components/Marquee';
 import { InfoSlides } from './components/InfoSlides';
+import { Itinerary } from './components/Itinerary';
 import { HowItWorks } from './components/HowItWorks';
 import { Countdown } from './components/Countdown';
 import { DressCode } from './components/DressCode';
@@ -47,6 +48,7 @@ export function LandingPage() {
         <Hero ready={introDone} />
         <Marquee />
         <InfoSlides />
+        <Itinerary />
         <HowItWorks />
         <Countdown />
         <DressCode />

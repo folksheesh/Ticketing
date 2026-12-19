@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, Download, Home, RotateCcw } from 'lucide-react';
-import { EVENT, EVENT_TIME, formatEventDate } from '../../../constants/event';
+import { EVENT } from '../../../constants/event';
 import { ROUTES } from '../../../constants/routes';
 import { renderTicketPng, ticketQrDataUrl } from '../../../lib/ticket';
 import type { Guest } from '../../../types/guest';
 import { useRegistrationStore } from '../store/useRegistrationStore';
 import { LogoBadge } from '../../../components/illustrations';
 import { Confetti } from '../../../components/Confetti';
+import { GiftCard, GiftModal } from './GiftNotice';
 
 const ease = [0.16, 1, 0.3, 1] as const;
 export function TicketView({ ticket }: { ticket: Guest }) {
@@ -17,6 +18,16 @@ export function TicketView({ ticket }: { ticket: Guest }) {
   const [qr, setQr] = useState<string>('');
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const giftKey = `neo20-gift-seen-${ticket.id}`;
+  const [giftOpen, setGiftOpen] = useState(false);
+
+  // Announce the gift exchange once per ticket, after the ticket has slid out.
+  useEffect(() => {
+    if (sessionStorage.getItem(giftKey) === '1') return;
+    const t = window.setTimeout(() => setGiftOpen(true), reduce ? 400 : 2000);
+    return () => window.clearTimeout(t);
+  }, [giftKey, reduce]);
+  const closeGift = () => { sessionStorage.setItem(giftKey, '1'); setGiftOpen(false); };
 
   useEffect(() => {
     let live = true;
@@ -87,25 +98,19 @@ export function TicketView({ ticket }: { ticket: Guest }) {
             <div className="ticket__body">
               <p className="ticket__label">Nama tamu</p>
               <p className="ticket__name">{ticket.fullName}</p>
-              <dl className="ticket__grid">
-                <div><dt>Waktu</dt><dd>{EVENT_TIME}</dd></div>
-                <div><dt>Tanggal</dt><dd>{formatEventDate()}</dd></div>
-                <div className="ticket__wide"><dt>Tempat</dt><dd>{EVENT.venue.name}, {EVENT.venue.building}</dd></div>
-              </dl>
             </div>
             <div className="ticket__stub">
               <div className="ticket__qr">
-                {qr ? <img src={qr} alt={`QR tiket ${ticket.id}`} width={180} height={180} /> : <span className="ticket__qr-wait" />}
+                {qr ? <img src={qr} alt={`QR tiket ${ticket.id}`} width={400} height={400} /> : <span className="ticket__qr-wait" />}
               </div>
-              <div className="ticket__stub-copy">
-                <p className="ticket__label">Ticket ID</p>
-                <p className="ticket__id">{ticket.id}</p>
-                <p className="ticket__hint">Tunjukkan QR ini di pintu masuk.</p>
-              </div>
+              <p className="ticket__id">{ticket.id}</p>
+              <p className="ticket__hint">Tunjukkan QR ini di pintu masuk.</p>
             </div>
           </motion.article>
         </div>
       </div>
+
+      <GiftCard />
 
       <motion.div
         className="ticket-view__actions"
@@ -123,6 +128,7 @@ export function TicketView({ ticket }: { ticket: Guest }) {
           <Home aria-hidden="true" size={18} /> Beranda
         </Link>
       </motion.div>
+      <GiftModal open={giftOpen} onClose={closeGift} />
       {saveError && <p className="ticket-view__error" role="alert">{saveError}</p>}
 
       <p className="ticket-view__note">

@@ -613,3 +613,37 @@
 @keyframes cue-ring { 0% { scale: 0.96; opacity: 0.9; } 100% { scale: 1.18; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .scrollcue::after, .scrollcue__mouse i, .scrollcue__arrow { animation: none; } }
 .dress__item:has(input:focus-visible) { outline: 3px solid var(--violet); outline-offset: 3px; }
+
+/* ── Itinerary ──────────────────────────────────────────────────────────── */
+.iti { position: relative; background: var(--paper); color: var(--ink); padding: clamp(4rem, 9vw, 8rem) var(--edge); border-block: 3px solid var(--ink); }
+.iti__inner { max-width: 54rem; margin-inline: auto; }
+.iti__kicker { margin: 0 0 0.6rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.85rem; color: var(--pink); }
+.iti__title { margin: 0 0 2.4rem; font-family: var(--font-display); font-weight: 400; font-size: clamp(3rem, 11vw, 7rem); line-height: 0.92; text-transform: uppercase; }
+.iti__title em { font-family: var(--font-serif); font-style: italic; text-transform: none; color: var(--violet); }
+.iti__list { list-style: none; margin: 0; padding: 0; position: relative; display: grid; gap: 1.1rem; }
+.iti__list::before { content: ""; position: absolute; top: 0.5rem; bottom: 0.5rem; left: calc(5.2rem + 1.2rem); width: 4px; border-radius: 4px; background: repeating-linear-gradient(180deg, var(--ink) 0 10px, transparent 10px 18px); }
+.iti__item { position: relative; display: grid; grid-template-columns: 5.2rem 2.4rem 1fr; gap: 0.6rem; align-items: center; }
+.iti__time { display: grid; justify-items: end; line-height: 1.05; font-family: var(--font-display); font-size: 1.35rem; }
+.iti__time i { font-style: normal; font-size: 0.8rem; opacity: 0.4; line-height: 0.7; }
+.iti__time span { opacity: 0.55; }
+.iti__dot { z-index: 1; display: grid; place-items: center; width: 2.4rem; aspect-ratio: 1; border-radius: 50%; background: var(--sun); border: 3px solid var(--ink); font-family: var(--font-display); font-size: 1.05rem; box-shadow: 2px 2px 0 var(--ink); }
+.iti__card { padding: 0.85rem 1.1rem; border: 3px solid var(--ink); border-radius: 1.1rem; background: #fff; box-shadow: 4px 4px 0 var(--ink); }
+.iti__card h3 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(1.4rem, 5vw, 2rem); line-height: 1; text-transform: uppercase; }
+.iti__card p { margin: 0.35rem 0 0; font-weight: 600; font-size: 0.92rem; opacity: 0.75; }
+.iti__item--eat .iti__card { background: #ffd9a8; }
+.iti__item--eat .iti__dot { background: var(--orange, #ff8a3d); }
+.iti__item--main .iti__card { background: var(--pink); }
+.iti__item--main .iti__dot { background: var(--pink); }
+.iti__item--sing .iti__card { background: var(--violet); color: var(--paper); }
+.iti__item--sing .iti__dot { background: var(--mint); }
+.iti__item--start .iti__dot { background: var(--mint); }
+.iti__gift { display: flex; gap: 0.7rem; align-items: center; margin: 2.2rem 0 0; padding: 1rem 1.2rem; border: 3px dashed #8a5a2b; border-radius: 1.1rem; background: #f1dcc0; font-weight: 600; }
+.iti__gift svg { flex: none; color: #8a5a2b; }
+.iti__tz { margin: 0.8rem 0 0; font-size: 0.8rem; opacity: 0.55; }
+@media (max-width: 520px) {
+  .iti__item { grid-template-columns: 4.1rem 2rem 1fr; gap: 0.45rem; }
+  .iti__list::before { left: calc(4.1rem + 0.45rem + 1rem - 2px); }
+  .iti__dot { width: 2rem; font-size: 0.9rem; }
+  .iti__time { font-size: 1.1rem; }
+  .iti__card { padding: 0.7rem 0.85rem; }
+}

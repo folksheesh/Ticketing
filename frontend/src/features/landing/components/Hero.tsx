@@ -84,7 +84,7 @@ export function Hero({ ready }: { ready: boolean }) {
             <ul className="hero__chips">
               <li><CalendarDays aria-hidden="true" /> {formatEventDate()}</li>
               <li><Clock3 aria-hidden="true" /> {EVENT_TIME}</li>
-              <li><MapPin aria-hidden="true" /> {EVENT.venue.name}, {EVENT.venue.building}</li>
+              <li><MapPin aria-hidden="true" /> {EVENT.venue.name}, {EVENT.venue.area}</li>
             </ul>
             <Link to={ROUTES.REGISTER} className="pill hero__cta">
               Ambil tiketmu <span aria-hidden="true">→</span>

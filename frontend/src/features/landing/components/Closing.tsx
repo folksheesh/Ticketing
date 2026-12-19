@@ -60,7 +60,7 @@ export function Closing() {
         ))}
       </h2>
       <p className="closing__sub">
-        Ambil tiketmu, lalu sampai ketemu jam <b>{EVENT.startTime}</b> di <b>{EVENT.venue.building}</b>.
+        Ambil tiketmu, lalu sampai ketemu jam <b>{EVENT.startTime}</b> di <b>{EVENT.venue.area}</b>.
       </p>
 
       <MagneticButton />

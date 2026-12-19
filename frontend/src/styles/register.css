@@ -207,3 +207,30 @@
   background: var(--pink); color: var(--ink); font-weight: 600; font-size: 0.92rem;
   box-shadow: 3px 3px 0 var(--ink);
 }
+
+/* ── Gift exchange notice ───────────────────────────────────────────────── */
+.ticket__gift { margin: 0.6rem 0 0; padding: 0.45rem 0.6rem; border-radius: 10px; background: #8a5a2b; color: var(--paper); font-size: 0.78rem; font-weight: 600; line-height: 1.25; }
+.ticket__gift b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1rem; letter-spacing: 0.02em; text-transform: uppercase; }
+.giftcard { display: flex; gap: 0.9rem; align-items: flex-start; margin-top: 1.4rem; max-width: 34rem; padding: 1rem 1.1rem; border: 3px dashed #8a5a2b; border-radius: 1.1rem; background: #f1dcc0; color: var(--ink); }
+.giftcard__icon { flex: none; display: grid; place-items: center; width: 2.8rem; aspect-ratio: 1; border-radius: 50%; background: #8a5a2b; color: var(--paper); }
+.giftcard p { margin: 0; font-size: 0.92rem; font-weight: 600; }
+.giftcard__title { font-family: var(--font-display); font-size: 1.4rem !important; font-weight: 400 !important; text-transform: uppercase; line-height: 1; margin-bottom: 0.25rem !important; }
+.giftmodal { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 1rem; background: rgb(23 15 46 / 0.72); backdrop-filter: blur(4px); }
+.giftmodal__card { position: relative; width: min(100%, 24rem); display: grid; justify-items: center; gap: 0.7rem; text-align: center; padding: 2.2rem 1.4rem 1.5rem; border: 3px solid var(--ink); border-radius: 1.6rem; background: var(--paper); color: var(--ink); box-shadow: 7px 7px 0 var(--ink); }
+.giftmodal__icon { position: absolute; top: -2rem; display: grid; place-items: center; width: 4rem; aspect-ratio: 1; border-radius: 50%; background: #8a5a2b; color: var(--paper); border: 3px solid var(--ink); }
+.giftmodal__kicker { margin: 0; font-weight: 800; font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--pink); }
+.giftmodal__card h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 2.6rem; line-height: 0.95; text-transform: uppercase; }
+.giftmodal__card p { margin: 0; font-weight: 600; }
+.giftmodal__card ul { list-style: none; margin: 0.3rem 0 0.6rem; padding: 0.8rem 1rem; width: 100%; display: grid; gap: 0.35rem; text-align: left; border-radius: 1rem; background: #f1dcc0; font-weight: 600; font-size: 0.95rem; }
+.giftmodal__card li::before { content: "• "; color: #8a5a2b; font-weight: 900; }
+
+/* Simple ticket: name, one big QR, a few words */
+.ticket__body { padding-bottom: 0.9rem; }
+.ticket__name { margin-bottom: 0; }
+.ticket__stub { flex-direction: column; align-items: center; gap: 0.5rem; text-align: center; padding: 1.2rem 1rem 1.3rem; }
+.ticket__qr { width: min(100%, 22rem); padding: 10px; border-radius: 18px; }
+.ticket__id { margin: 0.4rem 0 0; }
+@media (max-width: 900px) {
+  .ticket__stub { align-items: center; }
+  .ticket__qr { width: min(100%, 22rem); align-self: center; }
+}

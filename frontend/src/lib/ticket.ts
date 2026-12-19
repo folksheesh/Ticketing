@@ -1,5 +1,5 @@
 import QRCode from 'qrcode';
-import { EVENT, EVENT_TIME, formatEventDate } from '../constants/event';
+import { EVENT } from '../constants/event';
 import type { Guest } from '../types/guest';
 
 const LOGO_SRC = '/neo20-logo.png';
@@ -164,18 +164,11 @@ export async function renderTicketPng(guest: Guest): Promise<Blob> {
   ctx.fillRect(0, 0, W, H);
 
   // Ticket body with a notch on each side
-  const x = 70, y = 70, w = W - 140, h = H - 140, notchY = 1020, r = 48;
+  const x = 70, y = 70, w = W - 140, h = H - 140, r = 48;
   ctx.fillStyle = paper;
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, 40);
   ctx.fill();
-  ctx.fillStyle = violet;
-  for (const cx of [x, x + w]) {
-    ctx.beginPath();
-    ctx.arc(cx, notchY, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
   // Header band
   ctx.save();
   ctx.beginPath();
@@ -211,55 +204,46 @@ export async function renderTicketPng(guest: Guest): Promise<Blob> {
   fitText(ctx, guest.fullName.toUpperCase(), nameFont, 110, w - 120);
   ctx.fillText(guest.fullName.toUpperCase(), x + 60, y + 580);
 
-  // Details grid
-  const details: [string, string][] = [
-    ['WAKTU', EVENT_TIME],
-    ['TANGGAL', formatEventDate()],
-    ['TEMPAT', `${EVENT.venue.name}, ${EVENT.venue.building}`],
-  ];
-  let dy = y + 670;
-  for (const [label, value] of details) {
-    ctx.font = '600 26px "Space Grotesk", sans-serif';
-    ctx.fillStyle = 'rgba(23,15,46,0.55)';
-    ctx.fillText(label, x + 60, dy);
-    ctx.font = '600 40px "Space Grotesk", sans-serif';
-    ctx.fillStyle = ink;
-    fitText(ctx, value, (s) => `600 ${s}px "Space Grotesk", sans-serif`, 40, w - 120);
-    ctx.fillText(value, x + 60, dy + 50);
-    dy += 110;
-  }
-
   // Perforation
+  const notchAt = 740;
+  ctx.fillStyle = violet;
+  for (const cx of [x, x + w]) {
+    ctx.beginPath();
+    ctx.arc(cx, notchAt, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.strokeStyle = 'rgba(23,15,46,0.35)';
   ctx.setLineDash([18, 16]);
   ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.moveTo(x + r + 20, notchY);
-  ctx.lineTo(x + w - r - 20, notchY);
+  ctx.moveTo(x + r + 20, notchAt);
+  ctx.lineTo(x + w - r - 20, notchAt);
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // QR
-  const qr = await loadImage(await ticketQrDataUrl(guest, 560));
-  const qrSize = 470;
-  const qx = x + 60, qy = notchY + 70;
+  // One big QR, centred
+  const qrSize = 680;
+  const qr = await loadImage(await ticketQrDataUrl(guest, 1000));
+  const qx = (W - qrSize) / 2, qy = notchAt + 60;
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
-  ctx.roundRect(qx - 20, qy - 20, qrSize + 40, qrSize + 40, 24);
+  ctx.roundRect(qx - 28, qy - 28, qrSize + 56, qrSize + 56, 30);
   ctx.fill();
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.imageSmoothingEnabled = false;
   ctx.drawImage(qr, qx, qy, qrSize, qrSize);
+  ctx.imageSmoothingEnabled = true;
 
-  // Ticket ID + hint
-  const tx = qx + qrSize + 60;
-  ctx.fillStyle = 'rgba(23,15,46,0.55)';
-  ctx.font = '600 26px "Space Grotesk", sans-serif';
-  ctx.fillText('TICKET ID', tx, qy + 30);
+  // Ticket ID + a few words
+  ctx.textAlign = 'center';
   ctx.fillStyle = ink;
-  ctx.font = '64px Anton, Impact, sans-serif';
-  ctx.fillText(guest.id, tx, qy + 110);
-  ctx.font = 'italic 44px "Instrument Serif", serif';
-  const hint = ['Tunjukkan QR ini', 'di pintu masuk.', 'Satu tiket,', 'satu orang.'];
-  hint.forEach((line, i) => ctx.fillText(line, tx, qy + 220 + i * 54));
+  ctx.font = '76px Anton, Impact, sans-serif';
+  ctx.fillText(guest.id, W / 2, qy + qrSize + 108);
+  ctx.font = 'italic 46px "Instrument Serif", serif';
+  ctx.fillText('Tunjukkan QR ini di pintu masuk.', W / 2, qy + qrSize + 168);
+  ctx.textAlign = 'left';
 
   // NEO20 logo on a cream disc, tilted like a sticker
   const logo = await loadImage(LOGO_SRC).catch(() => null);

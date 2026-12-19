@@ -1,7 +1,7 @@
 # NEO20 Gathering — Karaoke Day
 
 Landing page, registration and door check-in for the NEO20 karaoke gathering
-at Inul Vizta Thamrin, Sarinah (12.00–18.00 WIB).
+at Inul Vista, Menara Cakrawala Lt.4 (Djakarta Theater) (12.00–18.00 WIB).
 
 ```bash
 npm install

@@ -134,7 +134,7 @@ export function Countdown() {
         </div>
 
         <p className="cd__where">
-          {EVENT.venue.name}, {EVENT.venue.building}
+          {EVENT.venue.name}, {EVENT.venue.area}
         </p>
 
         {addToCalendar && state.phase !== 'over' && (

@@ -203,7 +203,7 @@ function centered(ctx: Ctx, text: string, x: number, y: number, font: string, co
 function footer(ctx: Ctx, W: number, top: number, t: Template, compact = false) {
   centered(ctx, 'Nyanyi seolah di kamar mandi.', W / 2, top + (compact ? 64 : 92), SERIF, t.text);
   centered(ctx, formatEventDate().toUpperCase(), W / 2, top + (compact ? 118 : 150), `42px ${DISPLAY}`, t.text);
-  centered(ctx, `${EVENT.venue.name} · ${EVENT.venue.building}`, W / 2, top + (compact ? 158 : 194), '600 28px system-ui, sans-serif', t.text, 0.85);
+  centered(ctx, `${EVENT.venue.name} · ${EVENT.venue.area}`, W / 2, top + (compact ? 158 : 194), '600 28px system-ui, sans-serif', t.text, 0.85);
 }
 
 function tape(ctx: Ctx, x: number, y: number, rot: number, color: string) {

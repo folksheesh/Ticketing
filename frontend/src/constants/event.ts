@@ -15,12 +15,30 @@ export const EVENT = {
   endTime: '18.00',
   timezone: 'WIB',
   venue: {
-    name: 'Inul Vizta Thamrin',
-    building: 'Sarinah',
-    address: 'Sarinah, Jl. M.H. Thamrin No.11, Menteng, Jakarta Pusat',
-    mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Inul+Vizta+Sarinah+Thamrin+Jakarta',
+    name: 'Inul Vista',
+    building: 'Menara Cakrawala Lt.4 (Djakarta Theater)',
+    /** Short form for chips, the photobooth footer and other tight spots. */
+    area: 'Djakarta Theater',
+    address: 'Menara Cakrawala Lt.4 (Djakarta Theater), Jl. M.H. Thamrin No.9, Jakarta Pusat',
+    mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Inul+Vista+Menara+Cakrawala+Djakarta+Theater+Jakarta',
+  },
+  /** The gift exchange every guest has to prepare for. */
+  gift: {
+    maxPrice: 'Rp50.000',
+    wrap: 'kertas sampul coklat',
+    short: 'Wajib bawa 1 kado, maksimal Rp50.000, dibungkus kertas sampul coklat',
   },
 } as const;
+
+/** Run of show, shown on the landing page. Times are 24h, WIB. */
+export const ITINERARY: { from: string; to: string; title: string; note?: string; kind: 'start' | 'eat' | 'talk' | 'main' | 'sing' }[] = [
+  { from: '11.30', to: '12.00', title: 'Registrasi', note: 'Tunjukkan QR tiketmu, jangan lupa bawa kadonya.', kind: 'start' },
+  { from: '12.00', to: '13.00', title: 'Makan Siang', kind: 'eat' },
+  { from: '13.00', to: '13.15', title: 'Opening', kind: 'talk' },
+  { from: '13.15', to: '13.45', title: 'Ice Breaking', kind: 'talk' },
+  { from: '13.45', to: '15.30', title: 'Acara Utama', note: 'Sharing Session, Tuker Kado, Energizing', kind: 'main' },
+  { from: '15.30', to: '17.00', title: 'Bernyanyi Pestaria', kind: 'sing' },
+];
 
 export const EVENT_TIME = `${EVENT.startTime}–${EVENT.endTime} ${EVENT.timezone}`;
 

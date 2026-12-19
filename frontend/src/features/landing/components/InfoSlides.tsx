@@ -132,7 +132,7 @@ export function InfoSlides() {
           index={3}
           tone="mint"
           label="Di mana"
-          giant="SARINAH"
+          giant="DJAKARTA"
           heading={EVENT.venue.name + '.'}
           body={EVENT.venue.address}
           aside={
