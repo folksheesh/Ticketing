@@ -12,7 +12,7 @@ export const EVENT = {
    */
   date: '2026-12-22' as string | null,
   startTime: '12.00',
-  endTime: '18.00',
+  endTime: '17.00',
   timezone: 'WIB',
   venue: {
     name: 'Inul Vista',
