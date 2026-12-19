@@ -16,6 +16,12 @@ export const useRegistrationStore = create<RegistrationState>()(
       setTicket: (ticket) => set({ ticket }),
       reset: () => set({ ticket: null }),
     }),
-    { name: 'neo20-my-ticket' },
+    {
+      name: 'neo20-my-ticket',
+      // Bump this number to wipe every ticket saved on guests' phones (a one-off, app-wide reset).
+      // Tickets saved before this version are dropped the next time the page opens.
+      version: 2,
+      migrate: () => ({ ticket: null }),
+    },
   ),
 );
