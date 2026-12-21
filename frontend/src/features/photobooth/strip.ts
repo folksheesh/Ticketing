@@ -279,7 +279,7 @@ function strip(ctx: Ctx, shots: HTMLCanvasElement[], t: Template, W: number, H: 
   pageDecor(ctx, W, H, t, 250);
   logo(ctx, W / 2, 214, 165, t);
   centered(ctx, 'KARAOKE  DAY  PHOTOBOOTH', W / 2, 278, `48px ${DISPLAY}`, t.text);
-  footer(ctx, W, H - 410, t);
+  footer(ctx, W, H - 320, t);
 }
 
 function grid(ctx: Ctx, shots: HTMLCanvasElement[], t: Template, W: number, H: number) {
@@ -361,7 +361,7 @@ function film(ctx: Ctx, shots: HTMLCanvasElement[], t: Template, W: number, H: n
   pageDecor(ctx, W, H, t, 270);
   logo(ctx, W / 2, 210, 150, t);
   centered(ctx, 'NOW SHOWING · KARAOKE DAY', W / 2, 268, `42px ${DISPLAY}`, t.text);
-  footer(ctx, W, top + fh + 10, t, true);
+  footer(ctx, W, top + fh + 85, t, true);
 }
 
 function poster(ctx: Ctx, shots: HTMLCanvasElement[], t: Template, W: number, H: number) {
