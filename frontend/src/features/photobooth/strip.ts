@@ -200,10 +200,27 @@ function centered(ctx: Ctx, text: string, x: number, y: number, font: string, co
   ctx.restore();
 }
 
+/** Footer text on a solid plate. Draw it after `pageDecor` so no ornament can cover the words. */
 function footer(ctx: Ctx, W: number, top: number, t: Template, compact = false) {
-  centered(ctx, 'Nyanyi seolah di kamar mandi.', W / 2, top + (compact ? 64 : 92), SERIF, t.text);
-  centered(ctx, formatEventDate().toUpperCase(), W / 2, top + (compact ? 118 : 150), `42px ${DISPLAY}`, t.text);
-  centered(ctx, `${EVENT.venue.name} · ${EVENT.venue.area}`, W / 2, top + (compact ? 158 : 194), '600 28px system-ui, sans-serif', t.text, 0.85);
+  const lines: [string, string, number, number][] = [
+    ['Nyanyi seolah di kamar mandi.', SERIF, compact ? 64 : 92, 1],
+    [formatEventDate().toUpperCase(), `42px ${DISPLAY}`, compact ? 118 : 150, 1],
+    [`${EVENT.venue.name} · ${EVENT.venue.area}`, '600 28px system-ui, sans-serif', compact ? 158 : 194, 0.9],
+  ];
+  const widest = Math.max(...lines.map(([text, font]) => { ctx.font = font; return ctx.measureText(text).width; }));
+  const pw = Math.min(W - 100, widest + 56);
+  const py = top + lines[0][2] - 58;
+  const ph = lines[2][2] - lines[0][2] + 76;
+  ctx.save();
+  ctx.fillStyle = t.bg;
+  ctx.beginPath();
+  ctx.roundRect((W - pw) / 2, py, pw, ph, 24);
+  ctx.fill();
+  ctx.strokeStyle = t.text;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.restore();
+  for (const [text, font, dy, alpha] of lines) centered(ctx, text, W / 2, top + dy, font, t.text, alpha);
 }
 
 function tape(ctx: Ctx, x: number, y: number, rot: number, color: string) {
@@ -256,15 +273,15 @@ function strip(ctx: Ctx, shots: HTMLCanvasElement[], t: Template, W: number, H: 
   const pad = 96, cellW = W - pad * 2, cellH = Math.round(cellW * 0.75), gap = 76, headH = 300;
   bg(ctx, W, H, t);
   outer(ctx, W, H, t);
-  logo(ctx, W / 2, 170, 170, t);
-  centered(ctx, 'KARAOKE  DAY  PHOTOBOOTH', W / 2, 232, `48px ${DISPLAY}`, t.text);
   shots.forEach((s, i) => {
     const y = headH + i * (cellH + gap);
     framed(ctx, s, pad, y, cellW, cellH, t, 10, 12, i);
     badge(ctx, i + 1, pad + 30, y + cellH - 30, i % 2 ? t.accent2 : t.accent);
   });
-  footer(ctx, W, H - 250, t);
   pageDecor(ctx, W, H, t, 250);
+  logo(ctx, W / 2, 170, 170, t);
+  centered(ctx, 'KARAOKE  DAY  PHOTOBOOTH', W / 2, 232, `48px ${DISPLAY}`, t.text);
+  footer(ctx, W, H - 250, t);
 }
 
 function grid(ctx: Ctx, shots: HTMLCanvasElement[], t: Template, W: number, H: number) {
@@ -289,8 +306,8 @@ function grid(ctx: Ctx, shots: HTMLCanvasElement[], t: Template, W: number, H: n
   ctx.fillStyle = t.accent; ctx.font = `28px ${DISPLAY}`; ctx.textAlign = 'center';
   ctx.fillText('NEO20', 0, -4); ctx.fillText('22·12', 0, 30);
   ctx.restore();
-  footer(ctx, W, H - 250, t, true);
   pageDecor(ctx, W, H, t, 320);
+  footer(ctx, W, H - 250, t, true);
 }
 
 function polaroid(ctx: Ctx, shots: HTMLCanvasElement[], t: Template, W: number, H: number) {
@@ -313,15 +330,13 @@ function polaroid(ctx: Ctx, shots: HTMLCanvasElement[], t: Template, W: number, 
     tape(ctx, 0, -ph / 2 + 4, i % 2 ? 0.12 : -0.1, i % 2 ? t.accent : t.accent2);
     ctx.restore();
   });
-  footer(ctx, W, H - 250, t, true);
   pageDecor(ctx, W, H, t, 300);
+  footer(ctx, W, H - 250, t, true);
 }
 
 function film(ctx: Ctx, shots: HTMLCanvasElement[], t: Template, W: number, H: number) {
   bg(ctx, W, H, t);
   outer(ctx, W, H, t);
-  logo(ctx, W / 2, 170, 150, t);
-  centered(ctx, 'NOW SHOWING · KARAOKE DAY', W / 2, 226, `42px ${DISPLAY}`, t.text);
   const fx = 90, fw = W - 180, top = 270;
   const frameW = fw - 150, frameH = Math.round(frameW * 0.75), gap = 40;
   const fh = shots.length * (frameH + gap) + gap;
@@ -345,8 +360,10 @@ function film(ctx: Ctx, shots: HTMLCanvasElement[], t: Template, W: number, H: n
     ctx.textAlign = 'right';
     ctx.fillText('NEO20 · 400', fx + 75 + frameW - 8, y + frameH + 26);
   });
-  footer(ctx, W, top + fh + 10, t, true);
   pageDecor(ctx, W, H, t, 270);
+  logo(ctx, W / 2, 170, 150, t);
+  centered(ctx, 'NOW SHOWING · KARAOKE DAY', W / 2, 226, `42px ${DISPLAY}`, t.text);
+  footer(ctx, W, top + fh + 10, t, true);
 }
 
 function poster(ctx: Ctx, shots: HTMLCanvasElement[], t: Template, W: number, H: number) {
@@ -377,8 +394,8 @@ function poster(ctx: Ctx, shots: HTMLCanvasElement[], t: Template, W: number, H:
   ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.strokeRect(-W / 2 - 20, -46, W + 40, 92);
   centered(ctx, 'KARAOKE DAY ✦ KARAOKE DAY ✦ KARAOKE DAY', 0, 22, `56px ${DISPLAY}`, INK);
   ctx.restore();
-  footer(ctx, W, H - 300, t, true);
   pageDecor(ctx, W, H, t, 280);
+  footer(ctx, W, H - 300, t, true);
 }
 
 const SIZES: Record<LayoutId, [number, number]> = {

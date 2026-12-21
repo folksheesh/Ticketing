@@ -40,7 +40,7 @@ export function GiftModal({ open, onClose }: { open: boolean; onClose: () => voi
             <h2 id="gift-title">Ada tuker kado!</h2>
             <p>Nanti ada sesi tuker kado. Biar semua kebagian, tiap peserta <b>wajib bawa 1 kado</b>.</p>
             <ul>
-              <li>Harga <b>maksimal {EVENT.gift.maxPrice}</b></li>
+              <li>Harga <b>minimal {EVENT.gift.minPrice}</b></li>
               <li>Dibungkus <b>{EVENT.gift.wrap}</b></li>
               <li>Bawa pas hari H, ya</li>
             </ul>
@@ -59,7 +59,7 @@ export function GiftCard() {
       <span className="giftcard__icon" aria-hidden="true"><Gift size={26} /></span>
       <div>
         <p className="giftcard__title">Wajib bawa 1 kado</p>
-        <p>Maksimal <b>{EVENT.gift.maxPrice}</b>, dibungkus <b>{EVENT.gift.wrap}</b>. Dipakai buat sesi tuker kado.</p>
+        <p>Minimal <b>{EVENT.gift.minPrice}</b>, dibungkus <b>{EVENT.gift.wrap}</b>. Dipakai buat sesi tuker kado.</p>
       </div>
     </aside>
   );

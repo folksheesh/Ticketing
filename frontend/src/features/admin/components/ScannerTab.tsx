@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Html5Qrcode, Html5QrcodeScannerState } from 'html5-qrcode';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ScanQrCode, XCircle, AlertTriangle, Search, Check } from 'lucide-react';
+import { ScanQrCode, XCircle, AlertTriangle, Search, Check, SwitchCamera } from 'lucide-react';
 import { useAdminStore, type ScanOutcome } from '../store/useAdminStore';
 import { playError, playFound, playWelcome } from '../../../lib/sound';
 import { WelcomeStage, WELCOME_MS, NOTICE_MS, type StageState } from './WelcomeStage';
@@ -39,6 +39,8 @@ export function ScannerTab() {
   const { lookup, lookupGuest, confirmAttendance, undoCheckIn } = useAdminStore.getState();
 
   const [running, setRunning] = useState(false);
+  const [facing, setFacing] = useState<'environment' | 'user'>('environment');
+  const [switching, setSwitching] = useState(false);
   const [cameraError, setCameraError] = useState('');
   const [query, setQuery] = useState('');
   const [stage, setStage] = useState<StageState | null>(null);
@@ -109,22 +111,24 @@ export function ScannerTab() {
     closeStage();
   };
 
-  const start = async () => {
+  const start = async (mode: 'environment' | 'user' = facing): Promise<boolean> => {
     setCameraError('');
     try {
       const scanner = new Html5Qrcode(READER_ID, { verbose: false });
       scannerRef.current = scanner;
       await scanner.start(
-        { facingMode: 'environment' },
+        { facingMode: mode },
         { fps: 12, qrbox: (w, h) => { const s = Math.floor(Math.min(w, h) * 0.72); return { width: s, height: s }; } },
         handleDecoded,
         () => {},
       );
       setRunning(true);
+      return true;
     } catch {
       scannerRef.current = null;
       setRunning(false);
       setCameraError('Kamera tidak bisa dibuka. Izinkan akses kamera di browser, atau pakai pencarian manual di bawah.');
+      return false;
     }
   };
 
@@ -133,6 +137,16 @@ export function ScannerTab() {
     scannerRef.current = null;
     setRunning(false);
     if (s && s.getState() !== Html5QrcodeScannerState.NOT_STARTED) await s.stop().catch(() => {});
+  };
+
+  /** Back camera ⇄ front camera. Falls back to the previous one if the other can't open. */
+  const switchCamera = async () => {
+    const next = facing === 'environment' ? 'user' : 'environment';
+    setSwitching(true);
+    await stop();
+    if (await start(next)) setFacing(next);
+    else await start(facing);
+    setSwitching(false);
   };
 
   useEffect(() => () => {
@@ -212,10 +226,15 @@ export function ScannerTab() {
         </div>
         <div className="flex flex-col items-center gap-2 bg-ink p-4 text-paper">
           <p className="text-sm text-paper/70">Arahkan kamera ke QR tiket. Kehadiran langsung tercatat otomatis.</p>
-          {running ? (
-            <button className="pill pill--paper" onClick={stop}><XCircle className="h-5 w-5" /> Matikan kamera</button>
+          {running || switching ? (
+            <div className="flex flex-wrap justify-center gap-2">
+              <button className="pill pill--pink" onClick={() => void switchCamera()} disabled={switching}>
+                <SwitchCamera className="h-5 w-5" /> {switching ? 'Mengganti…' : facing === 'environment' ? 'Kamera depan' : 'Kamera belakang'}
+              </button>
+              <button className="pill pill--paper" onClick={stop} disabled={switching}><XCircle className="h-5 w-5" /> Matikan kamera</button>
+            </div>
           ) : (
-            <button className="pill pill--pink" onClick={start}><ScanQrCode className="h-5 w-5" /> Mulai scan</button>
+            <button className="pill pill--pink" onClick={() => void start()}><ScanQrCode className="h-5 w-5" /> Mulai scan</button>
           )}
         </div>
       </div>

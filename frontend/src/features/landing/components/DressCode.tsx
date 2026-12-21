@@ -9,7 +9,7 @@ const ease = [0.16, 1, 0.3, 1] as const;
 
 const ITEMS: { part: OutfitPart; name: string; note: string; swatch: string }[] = [
   { part: 'all', name: 'Semua', note: 'Lihat tampilan lengkapnya.', swatch: 'linear-gradient(135deg, #fbfaf6 33%, #d9c8a6 33% 66%, #9a9aa8 66%)' },
-  { part: 'shirt', name: 'Kemeja putih', note: 'Lengan panjang, kerahnya rapi. Dikeluarin juga boleh.', swatch: '#fbfaf6' },
+  { part: 'shirt', name: 'Baju putih casual', note: 'Bebas modelnya, yang penting putih dan nyaman dipake nyanyi.', swatch: '#fbfaf6' },
   { part: 'pants', name: 'Celana krem', note: 'Warna krem atau khaki, model lurus aja.', swatch: '#d9c8a6' },
   { part: 'shoes', name: 'Sepatu bebas', note: 'Pantofel, sneakers, bebas. Yang penting nyaman buat jingkrak.', swatch: '#9a9aa8' },
 ];

@@ -24,9 +24,9 @@ export const EVENT = {
   },
   /** The gift exchange every guest has to prepare for. */
   gift: {
-    maxPrice: 'Rp50.000',
+    minPrice: 'Rp50.000',
     wrap: 'kertas sampul coklat',
-    short: 'Wajib bawa 1 kado, maksimal Rp50.000, dibungkus kertas sampul coklat',
+    short: 'Wajib bawa 1 kado, minimal Rp50.000, dibungkus kertas sampul coklat',
   },
 } as const;
 

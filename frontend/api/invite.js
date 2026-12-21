@@ -21,7 +21,7 @@ export default function handler(req, res) {
   const title = to
     ? `${to}, kamu diundang ke ${EVENT.name} · ${EVENT.title}`
     : `Kamu diundang ke ${EVENT.name} · ${EVENT.title}`;
-  const desc = `${from ? `Dari ${from}. ` : ''}${EVENT.when}. ${EVENT.where}. Wajib bawa 1 kado maks. Rp50.000 (bungkus sampul coklat). Daftar & ambil tiketmu!`;
+  const desc = `${from ? `Dari ${from}. ` : ''}${EVENT.when}. ${EVENT.where}. Wajib bawa 1 kado min. Rp50.000 (bungkus sampul coklat). Daftar & ambil tiketmu!`;
   const image = `${origin}/og-invite.png`;
   const url = `${origin}/undangan${req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : ''}`;
   const dest = '/';
