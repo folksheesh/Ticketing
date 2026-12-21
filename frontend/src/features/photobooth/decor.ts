@@ -278,10 +278,13 @@ export function topGarnish(ctx: Ctx, W: number, t: Palette) {
 /** Corner clusters, side stickers and top garnish for the whole picture. */
 export function pageDecor(ctx: Ctx, W: number, H: number, t: Palette, headBottom: number) {
   topGarnish(ctx, W, t);
-  cluster(ctx, 6, 6, 1, 1, 0.78, t, 0);
-  cluster(ctx, W - 6, 6, -1, 1, 0.78, t, 1);
-  cluster(ctx, 6, H - 6, 1, -1, 0.95, t, 2);
-  cluster(ctx, W - 6, H - 6, -1, -1, 0.95, t, 3);
+  // Narrow frames (strip, film) get smaller corner bunches so they frame the words instead of covering them.
+  const top = W <= 900 ? 0.6 : 0.76;
+  const bottom = W <= 900 ? 0.68 : 0.82;
+  cluster(ctx, 6, 6, 1, 1, top, t, 0);
+  cluster(ctx, W - 6, 6, -1, 1, top, t, 1);
+  cluster(ctx, 6, H - 6, 1, -1, bottom, t, 2);
+  cluster(ctx, W - 6, H - 6, -1, -1, bottom, t, 3);
   // side stickers
   const r = rng(77);
   for (let y = headBottom + 330, i = 0; y < H - 380; y += 420, i++) {

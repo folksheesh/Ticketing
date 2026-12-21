@@ -200,27 +200,25 @@ function centered(ctx: Ctx, text: string, x: number, y: number, font: string, co
   ctx.restore();
 }
 
-/** Footer text on a solid plate. Draw it after `pageDecor` so no ornament can cover the words. */
+/** Footer lettering, sticker style: a halo in the background colour keeps it readable without a box. */
 function footer(ctx: Ctx, W: number, top: number, t: Template, compact = false) {
-  const lines: [string, string, number, number][] = [
-    ['Nyanyi seolah di kamar mandi.', SERIF, compact ? 64 : 92, 1],
-    [formatEventDate().toUpperCase(), `42px ${DISPLAY}`, compact ? 118 : 150, 1],
-    [`${EVENT.venue.name} · ${EVENT.venue.area}`, '600 28px system-ui, sans-serif', compact ? 158 : 194, 0.9],
+  const lines: [string, string, number][] = [
+    ['Nyanyi seolah di kamar mandi.', SERIF, compact ? 64 : 92],
+    [formatEventDate().toUpperCase(), `42px ${DISPLAY}`, compact ? 118 : 150],
+    [`${EVENT.venue.name} · ${EVENT.venue.area}`, '600 28px system-ui, sans-serif', compact ? 158 : 194],
   ];
-  const widest = Math.max(...lines.map(([text, font]) => { ctx.font = font; return ctx.measureText(text).width; }));
-  const pw = Math.min(W - 100, widest + 56);
-  const py = top + lines[0][2] - 58;
-  const ph = lines[2][2] - lines[0][2] + 76;
   ctx.save();
-  ctx.fillStyle = t.bg;
-  ctx.beginPath();
-  ctx.roundRect((W - pw) / 2, py, pw, ph, 24);
-  ctx.fill();
-  ctx.strokeStyle = t.text;
-  ctx.lineWidth = 3;
-  ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = t.bg;
+  ctx.lineWidth = 12;
+  ctx.fillStyle = t.text;
+  for (const [text, font, dy] of lines) {
+    ctx.font = font;
+    ctx.strokeText(text, W / 2, top + dy, W - 120);
+    ctx.fillText(text, W / 2, top + dy, W - 120);
+  }
   ctx.restore();
-  for (const [text, font, dy, alpha] of lines) centered(ctx, text, W / 2, top + dy, font, t.text, alpha);
 }
 
 function tape(ctx: Ctx, x: number, y: number, rot: number, color: string) {
@@ -270,7 +268,7 @@ function badge(ctx: Ctx, n: number, x: number, y: number, color: string) {
 // ── layouts ────────────────────────────────────────────────────────────────
 
 function strip(ctx: Ctx, shots: HTMLCanvasElement[], t: Template, W: number, H: number) {
-  const pad = 96, cellW = W - pad * 2, cellH = Math.round(cellW * 0.75), gap = 76, headH = 300;
+  const pad = 96, cellW = W - pad * 2, cellH = Math.round(cellW * 0.75), gap = 76, headH = 340;
   bg(ctx, W, H, t);
   outer(ctx, W, H, t);
   shots.forEach((s, i) => {
@@ -279,9 +277,9 @@ function strip(ctx: Ctx, shots: HTMLCanvasElement[], t: Template, W: number, H: 
     badge(ctx, i + 1, pad + 30, y + cellH - 30, i % 2 ? t.accent2 : t.accent);
   });
   pageDecor(ctx, W, H, t, 250);
-  logo(ctx, W / 2, 170, 170, t);
-  centered(ctx, 'KARAOKE  DAY  PHOTOBOOTH', W / 2, 232, `48px ${DISPLAY}`, t.text);
-  footer(ctx, W, H - 250, t);
+  logo(ctx, W / 2, 214, 165, t);
+  centered(ctx, 'KARAOKE  DAY  PHOTOBOOTH', W / 2, 278, `48px ${DISPLAY}`, t.text);
+  footer(ctx, W, H - 410, t);
 }
 
 function grid(ctx: Ctx, shots: HTMLCanvasElement[], t: Template, W: number, H: number) {
@@ -337,7 +335,7 @@ function polaroid(ctx: Ctx, shots: HTMLCanvasElement[], t: Template, W: number, 
 function film(ctx: Ctx, shots: HTMLCanvasElement[], t: Template, W: number, H: number) {
   bg(ctx, W, H, t);
   outer(ctx, W, H, t);
-  const fx = 90, fw = W - 180, top = 270;
+  const fx = 90, fw = W - 180, top = 310;
   const frameW = fw - 150, frameH = Math.round(frameW * 0.75), gap = 40;
   const fh = shots.length * (frameH + gap) + gap;
   ctx.fillStyle = '#0d0a16';
@@ -361,8 +359,8 @@ function film(ctx: Ctx, shots: HTMLCanvasElement[], t: Template, W: number, H: n
     ctx.fillText('NEO20 · 400', fx + 75 + frameW - 8, y + frameH + 26);
   });
   pageDecor(ctx, W, H, t, 270);
-  logo(ctx, W / 2, 170, 150, t);
-  centered(ctx, 'NOW SHOWING · KARAOKE DAY', W / 2, 226, `42px ${DISPLAY}`, t.text);
+  logo(ctx, W / 2, 210, 150, t);
+  centered(ctx, 'NOW SHOWING · KARAOKE DAY', W / 2, 268, `42px ${DISPLAY}`, t.text);
   footer(ctx, W, top + fh + 10, t, true);
 }
 
@@ -378,7 +376,7 @@ function poster(ctx: Ctx, shots: HTMLCanvasElement[], t: Template, W: number, H:
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(1400, -90); ctx.lineTo(1400, 90); ctx.closePath(); ctx.fill();
   }
   ctx.restore();
-  const pw = W - 260, ph = Math.round(pw * 0.9), px = 130, py = 300;
+  const pw = W - 260, ph = Math.round(pw * 0.9), px = 130, py = 340;
   bloomBorder(ctx, px, py, pw, ph, t, 56);
   ctx.fillStyle = INK; ctx.fillRect(px + 18, py + 18, pw, ph);
   ctx.fillStyle = t.panel; ctx.fillRect(px - 22, py - 22, pw + 44, ph + 44);
@@ -386,7 +384,7 @@ function poster(ctx: Ctx, shots: HTMLCanvasElement[], t: Template, W: number, H:
   cover(ctx, shots[0], px, py, pw, ph);
   photoDecor(ctx, px - 22, py - 22, pw + 44, ph + 44, t, 0);
   ctx.save(); ctx.translate(W / 2, 200); ctx.rotate(-0.03);
-  logo(ctx, 0, 90, 260, t);
+  logo(ctx, 0, 85, 200, t);
   ctx.restore();
   // ribbon
   ctx.save(); ctx.translate(W / 2, py + ph + 40); ctx.rotate(-0.03);
@@ -399,11 +397,11 @@ function poster(ctx: Ctx, shots: HTMLCanvasElement[], t: Template, W: number, H:
 }
 
 const SIZES: Record<LayoutId, [number, number]> = {
-  strip: [900, 2910],
+  strip: [900, 3100],
   grid: [1200, 1700],
   polaroid: [1200, 1760],
   film: [1000, 2760],
-  poster: [1200, 1700],
+  poster: [1200, 1740],
 };
 
 /** Compose the final picture for a layout and theme. */
@@ -417,7 +415,7 @@ async function render(shots: HTMLCanvasElement[], tpl: Template, layout: LayoutI
   if (layout === 'film') {
     const frameW = W - 180 - 150;
     const frameH = Math.round(frameW * 0.75);
-    H = 270 + shots.length * (frameH + 40) + 40 + 10 + 200;
+    H = 310 + shots.length * (frameH + 40) + 40 + 10 + 360;
   }
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
